@@ -7,21 +7,11 @@ import 'package:ffmpeg_kit_flutter_new_min_gpl/return_code.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../utils/file_names.dart';
-
-/// How the cover fills the 16:9 frame when it isn't already 16:9.
-enum BackgroundStyle {
-  /// Blurred, stretched copy of the cover behind it (looks good with square Suno covers).
-  blur,
-
-  /// Plain black bars on the sides.
-  black,
-}
+import 'frame_filter.dart';
+import 'frame_options.dart';
 
 /// Turns one song + one picture into a YouTube-ready MP4, right on the phone.
 class VideoMaker {
-  static const _width = 1920;
-  static const _height = 1080;
-
   /// 2 pictures per second is plenty for a still image and keeps the
   /// render fast and the file small.
   static const _fps = 2;
@@ -34,7 +24,8 @@ class VideoMaker {
     required String audioPath,
     required String imagePath,
     required String title,
-    required BackgroundStyle style,
+    required VideoShape shape,
+    required FitStyle fit,
     required void Function(double) onProgress,
   }) async {
     final seconds = await _durationSeconds(audioPath);
@@ -44,7 +35,7 @@ class VideoMaker {
       '-y', // overwrite an older video with the same name
       '-loop', '1', '-framerate', '$_fps', '-i', imagePath, // the picture, repeated
       '-i', audioPath, // the song
-      '-filter_complex', _filter(style),
+      '-filter_complex', buildFrameFilter(shape, fit),
       '-map', '[v]', '-map', '1:a',
       '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage',
       '-crf', '20', '-r', '$_fps',
@@ -85,23 +76,6 @@ class VideoMaker {
   Future<void> cancel() async {
     final id = _sessionId;
     if (id != null) await FFmpegKit.cancel(id);
-  }
-
-  /// The picture-arranging recipe FFmpeg follows.
-  String _filter(BackgroundStyle style) {
-    // Shrink the cover so the whole thing fits inside 1920x1080.
-    const fit = 'scale=$_width:$_height:force_original_aspect_ratio=decrease';
-    if (style == BackgroundStyle.black) {
-      return '[0:v]$fit,pad=$_width:$_height:(ow-iw)/2:(oh-ih)/2:black,'
-          'setsar=1,format=yuv420p[v]';
-    }
-    // Blur style: a zoomed-in, blurred copy fills the frame,
-    // and the sharp cover sits in the middle on top.
-    return '[0:v]split=2[a][b];'
-        '[a]scale=$_width:$_height:force_original_aspect_ratio=increase,'
-        'crop=$_width:$_height,boxblur=40:3[bg];'
-        '[b]$fit[fg];'
-        '[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v]';
   }
 
   /// MP3/M4A/AAC go in untouched (no quality loss).

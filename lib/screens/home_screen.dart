@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services/frame_options.dart';
 import '../services/picker_service.dart';
 import '../services/share_service.dart';
 import '../services/video_maker.dart';
 import '../utils/file_names.dart';
 import '../widgets/cover_preview.dart';
+import '../widgets/layout_picker.dart';
 import '../widgets/render_panel.dart';
 import '../widgets/step_card.dart';
 
@@ -23,7 +25,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   PickedFile? _audio;
   PickedFile? _image;
-  BackgroundStyle _style = BackgroundStyle.blur;
+  VideoShape _shape = VideoShape.original;
+  FitStyle _fit = FitStyle.blur;
   bool _rendering = false;
   double _progress = 0;
   String? _videoPath;
@@ -66,7 +69,8 @@ class _HomeScreenState extends State<HomeScreen> {
         audioPath: audio.path,
         imagePath: image.path,
         title: _title.text.trim().isEmpty ? titleFromFileName(audio.name) : _title.text.trim(),
-        style: _style,
+        shape: _shape,
+        fit: _fit,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);
         },
@@ -164,21 +168,22 @@ class _HomeScreenState extends State<HomeScreen> {
             child: image == null
                 ? null
                 : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      CoverPreview(imagePath: image.path, style: _style),
-                      const SizedBox(height: 8),
-                      SegmentedButton<BackgroundStyle>(
-                        segments: const [
-                          ButtonSegment(value: BackgroundStyle.blur, label: Text('Blur fill')),
-                          ButtonSegment(value: BackgroundStyle.black, label: Text('Black bars')),
-                        ],
-                        selected: {_style},
-                        onSelectionChanged: _rendering
-                            ? null
-                            : (s) => setState(() {
-                                _style = s.first;
-                                _videoPath = null;
-                              }),
+                      CoverPreview(imagePath: image.path, shape: _shape, fit: _fit),
+                      const SizedBox(height: 12),
+                      LayoutPicker(
+                        shape: _shape,
+                        fit: _fit,
+                        enabled: !_rendering,
+                        onShape: (v) => setState(() {
+                          _shape = v;
+                          _videoPath = null;
+                        }),
+                        onFit: (v) => setState(() {
+                          _fit = v;
+                          _videoPath = null;
+                        }),
                       ),
                     ],
                   ),
