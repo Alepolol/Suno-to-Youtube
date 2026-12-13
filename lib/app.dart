@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/wizard_screen.dart';
+import 'theme/brand.dart';
 
-/// The app shell: colours, fonts and the first screen.
+/// The app shell: brand colours and the first screen.
 class SunoToYouTubeApp extends StatelessWidget {
   const SunoToYouTubeApp({super.key});
 
@@ -11,15 +12,8 @@ class SunoToYouTubeApp extends StatelessWidget {
     return MaterialApp(
       title: 'Suno to YouTube',
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.dark,
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFFF3D3D),
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
-      home: const HomeScreen(),
+      theme: Brand.theme(),
+      home: const WizardScreen(),
     );
   }
 }

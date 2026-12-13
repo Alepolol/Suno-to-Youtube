@@ -27,16 +27,22 @@ repo page and download the newest `.apk`.
 |---|---|
 | `lib/main.dart` | Starts the app |
 | `lib/app.dart` | Theme and first screen |
-| `lib/screens/home_screen.dart` | The one screen and its steps |
+| `lib/theme/brand.dart` | Brand colours (Suno orange, YouTube red, black) and gradient |
+| `lib/screens/wizard_screen.dart` | Holds your choices and moves between the 3 steps |
+| `lib/screens/steps/song_step.dart` | Step 1: song and title |
+| `lib/screens/steps/cover_step.dart` | Step 2: cover and layout |
+| `lib/screens/steps/publish_step.dart` | Step 3: make video and slide to publish |
 | `lib/services/picker_service.dart` | Opens the file picker |
 | `lib/services/video_maker.dart` | Builds the video with FFmpeg |
 | `lib/services/frame_options.dart` | Video shapes (16:9, 9:16...) and fill styles |
 | `lib/services/frame_filter.dart` | Turns shape + fill into the FFmpeg picture recipe |
 | `lib/services/share_service.dart` | Opens the share menu |
-| `lib/widgets/step_card.dart` | A numbered step box |
+| `lib/widgets/step_header.dart` | Progress bars and step title |
+| `lib/widgets/pick_tile.dart` | Big tap-to-choose box |
+| `lib/widgets/gradient_button.dart` | Orange-to-red button |
+| `lib/widgets/slide_to_publish.dart` | The slide-to-publish control |
 | `lib/widgets/cover_preview.dart` | Preview of the cover in the chosen shape |
 | `lib/widgets/layout_picker.dart` | Shape chips and fill buttons |
-| `lib/widgets/render_panel.dart` | Make / progress / share buttons |
 | `lib/utils/file_names.dart` | Title and file name helpers |
 
 ## Licence note

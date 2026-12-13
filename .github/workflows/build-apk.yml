@@ -31,20 +31,30 @@ jobs:
       - run: flutter pub get
 
       # arm64 only: that's every modern Android phone, and it keeps the APK small.
-      - run: flutter build apk --release --target-platform android-arm64
+      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
 
-      - name: Rename APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk suno-to-youtube-build-${{ github.run_number }}.apk
+      # The .aab file is what Google Play wants. It has every phone type inside;
+      # Play sends each phone only the part it needs.
+      - run: flutter build appbundle --release --build-number=${{ github.run_number }}
+
+      - name: Rename files
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk suno-to-youtube-build-${{ github.run_number }}.apk
+          cp build/app/outputs/bundle/release/app-release.aab suno-to-youtube-build-${{ github.run_number }}.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: suno-to-youtube-apk
-          path: suno-to-youtube-build-${{ github.run_number }}.apk
+          path: |
+            suno-to-youtube-build-${{ github.run_number }}.apk
+            suno-to-youtube-build-${{ github.run_number }}.aab
 
       - name: Publish as a Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Build ${{ github.run_number }}
-          body: "Download the .apk below and install it on your phone."
-          files: suno-to-youtube-build-${{ github.run_number }}.apk
+          body: "Phone install: download the .apk. Google Play upload: use the .aab."
+          files: |
+            suno-to-youtube-build-${{ github.run_number }}.apk
+            suno-to-youtube-build-${{ github.run_number }}.aab

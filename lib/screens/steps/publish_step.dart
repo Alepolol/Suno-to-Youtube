@@ -1,0 +1,170 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../services/frame_options.dart';
+import '../../theme/brand.dart';
+import '../../widgets/gradient_button.dart';
+import '../../widgets/slide_to_publish.dart';
+
+/// Step 3: summary, make the video, then slide to publish.
+class PublishStep extends StatelessWidget {
+  const PublishStep({
+    super.key,
+    required this.title,
+    required this.imagePath,
+    required this.shape,
+    required this.fit,
+    required this.rendering,
+    required this.progress,
+    required this.videoReady,
+    required this.onRender,
+    required this.onCancel,
+    required this.onPublish,
+  });
+
+  final String title;
+  final String? imagePath;
+  final VideoShape shape;
+  final FitStyle fit;
+  final bool rendering;
+  final double progress;
+  final bool videoReady;
+  final VoidCallback onRender;
+  final VoidCallback onCancel;
+  final Future<void> Function() onPublish;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        _Summary(title: title, imagePath: imagePath, shape: shape, fit: fit),
+        const SizedBox(height: 28),
+        if (rendering)
+          _Progress(progress: progress, onCancel: onCancel)
+        else if (videoReady) ...[
+          const Row(
+            children: [
+              Icon(Icons.check_circle_rounded, color: Brand.sunoOrange),
+              SizedBox(width: 8),
+              Text('Video ready', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SlideToPublish(onSlide: onPublish),
+          const SizedBox(height: 10),
+          const Text(
+            'Pick YouTube in the menu that opens.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Brand.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          TextButton(onPressed: onRender, child: const Text('Make it again')),
+        ] else
+          GradientButton(
+            label: 'Make video',
+            icon: Icons.movie_creation_rounded,
+            onPressed: onRender,
+          ),
+      ],
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({
+    required this.title,
+    required this.imagePath,
+    required this.shape,
+    required this.fit,
+  });
+
+  final String title;
+  final String? imagePath;
+  final VideoShape shape;
+  final FitStyle fit;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = imagePath;
+    final layout = shape == VideoShape.original ? shape.label : '${shape.label} · ${fit.label}';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Brand.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Brand.cardBorder),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: 72,
+              height: 72,
+              child: path == null
+                  ? const ColoredBox(color: Brand.cardBorder)
+                  : Image.file(File(path), fit: BoxFit.cover),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title.isEmpty ? 'Untitled' : title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(layout, style: const TextStyle(color: Brand.muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress({required this.progress, required this.onCancel});
+  final double progress;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            height: 10,
+            child: Stack(
+              children: [
+                const Positioned.fill(child: ColoredBox(color: Brand.cardBorder)),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: progress.clamp(0.02, 1.0),
+                    heightFactor: 1,
+                    child: const DecoratedBox(decoration: BoxDecoration(gradient: Brand.gradient)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Making your video... ${(progress * 100).round()}%',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        TextButton(onPressed: onCancel, child: const Text('Cancel')),
+      ],
+    );
+  }
+}
