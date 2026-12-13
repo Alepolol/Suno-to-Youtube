@@ -28,20 +28,28 @@ android {
         versionName = flutter.versionName
     }
 
-    // One fixed signing key, so every new build installs over the old one
-    // instead of failing with "App not installed".
+    // The upload key is locked with a password that lives only in
+    // GitHub Secrets (UPLOAD_KEY_PASSWORD). Without it (e.g. building on a
+    // laptop), the build falls back to Android's throwaway debug key.
+    val uploadPassword: String? = System.getenv("UPLOAD_KEY_PASSWORD")
+
     signingConfigs {
-        create("release") {
-            storeFile = file("release.jks")
-            storePassword = "sunotoyoutube"
-            keyAlias = "suno"
-            keyPassword = "sunotoyoutube"
+        if (uploadPassword != null) {
+            create("upload") {
+                storeFile = file("upload.jks")
+                storeType = "PKCS12"
+                storePassword = uploadPassword
+                keyAlias = "upload"
+                keyPassword = uploadPassword
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(
+                if (uploadPassword != null) "upload" else "debug"
+            )
         }
     }
 }

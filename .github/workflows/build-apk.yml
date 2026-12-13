@@ -30,12 +30,27 @@ jobs:
 
       - run: flutter pub get
 
+      # Stop early with a clear message if the signing password secret is missing,
+      # instead of quietly building an app Google Play would reject.
+      - name: Check signing secret
+        env:
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEY_PASSWORD" ]; then
+            echo "::error::Add the UPLOAD_KEY_PASSWORD secret in repo Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+
       # arm64 only: that's every modern Android phone, and it keeps the APK small.
-      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
+      - env:
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
 
       # The .aab file is what Google Play wants. It has every phone type inside;
       # Play sends each phone only the part it needs.
-      - run: flutter build appbundle --release --build-number=${{ github.run_number }}
+      - env:
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: flutter build appbundle --release --build-number=${{ github.run_number }}
 
       - name: Rename files
         run: |
@@ -54,7 +69,9 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Build ${{ github.run_number }}
-          body: "Phone install: download the .apk. Google Play upload: use the .aab."
+          body: |
+            📱 Install on phone: download the .apk
+            🏪 For Google Play only: the .aab (phones can't open this one)
           files: |
             suno-to-youtube-build-${{ github.run_number }}.apk
             suno-to-youtube-build-${{ github.run_number }}.aab
