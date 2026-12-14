@@ -1,6 +1,7 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 import 'app_foreground.dart';
+import 'ready_notification.dart';
 
 /// Lets the video keep rendering while you use other apps.
 ///
@@ -9,7 +10,10 @@ import 'app_foreground.dart';
 /// something is happening. That's what this is. It shows the progress,
 /// and when the video is done it changes to "ready, tap to publish".
 ///
-/// Swiping the app closed from recent apps still stops the render.
+/// Swiping the app closed from recent apps still stops the render (that's
+/// android:stopWithTask in the manifest). Don't use the plugin's own
+/// stopWithTask option: it stops the service as soon as you LEAVE the app,
+/// which is the opposite of what we want.
 class BackgroundRender {
   static const _id = 801;
   static int _lastPercent = -1;
@@ -28,7 +32,6 @@ class BackgroundRender {
       foregroundTaskOptions: ForegroundTaskOptions(
         eventAction: ForegroundTaskEventAction.nothing(),
         allowWakeLock: true, // keep the CPU awake while the screen is off
-        stopWithTask: true,
       ),
     );
   }
@@ -39,6 +42,7 @@ class BackgroundRender {
   static Future<void> start() async {
     _lastPercent = -1;
     _lastStage = '';
+    ReadyNotification.cancel().ignore(); // clear an old "ready" alert
     try {
       if (await FlutterForegroundTask.checkNotificationPermission() != NotificationPermission.granted) {
         await FlutterForegroundTask.requestNotificationPermission();
@@ -66,19 +70,18 @@ class BackgroundRender {
         .ignore();
   }
 
-  /// Tells the user how it ended. If they're in another app, the
-  /// notification stays (tap it to come back) until the app is opened.
+  /// Ends the progress notification. If the user is in another app, a
+  /// separate pop-up says the video is ready (or failed); tapping it opens
+  /// the app. The pop-up clears itself once the app is opened.
   static Future<void> finish({required bool ok, bool cancelled = false}) async {
-    if (cancelled || AppForeground.isOnScreen) {
-      await _stop();
-      return;
-    }
-    await FlutterForegroundTask.updateService(
-      notificationTitle: ok ? 'Your video is ready 🎉' : 'Your video could not be made',
-      notificationText: ok ? 'Tap to publish it to YouTube' : 'Tap to open the app and try again',
+    await _stop();
+    if (cancelled || AppForeground.isOnScreen) return;
+    await ReadyNotification.show(
+      ok ? 'Your video is ready 🎉' : 'Your video could not be made',
+      ok ? 'Tap to publish it to YouTube' : 'Tap to open the app and try again',
     );
     await AppForeground.waitUntilOnScreen();
-    await _stop();
+    await ReadyNotification.cancel();
   }
 
   /// Shows a message in the notification (e.g. "open the app to continue").
