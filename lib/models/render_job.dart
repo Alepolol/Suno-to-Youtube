@@ -13,6 +13,8 @@ class RenderJob {
     required this.shape,
     required this.fit,
     this.waveform = false,
+    this.zoom = false,
+    this.titleCard = false,
     this.lyrics = const [],
     this.style = const VideoStyle(),
   });
@@ -29,6 +31,12 @@ class RenderJob {
   /// Animated sound wave along the bottom (Pro).
   final bool waveform;
 
+  /// Moving picture: slow zoom in and out (Pro).
+  final bool zoom;
+
+  /// Song name + artist shown for the first seconds (Pro).
+  final bool titleCard;
+
   /// Timed lyric lines (Pro). Empty = no lyrics.
   final List<LyricLine> lyrics;
 
@@ -39,7 +47,7 @@ class RenderJob {
   bool get hasLyrics => lyrics.isNotEmpty;
 
   /// Uses any Pro extra (for free users this spends a free Pro video).
-  bool get usesPro => waveform || hasLyrics || isSlideshow;
+  bool get usesPro => waveform || hasLyrics || isSlideshow || zoom || titleCard;
 
   /// Darken the parts of the picture that have the wave or lyrics on top.
   bool get shadeBottom => waveform || (hasLyrics && style.position == TextPosition.bottom);
@@ -48,7 +56,7 @@ class RenderJob {
 
   /// Pictures per second. A still image only needs 2; moving things need more.
   int get fps {
-    if (waveform) return 20; // smooth enough, 17% fewer frames than 24
+    if (waveform || zoom) return 20; // smooth enough, 17% fewer frames than 24
     if (hasLyrics && style.motion != LyricMotion.none) return 20; // smooth animation
     if (isSlideshow) return 12; // smooth crossfades
     if (hasLyrics) return 10; // lyrics appear within 0.1s of the beat

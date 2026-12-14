@@ -29,7 +29,7 @@ class LyricPainter {
       onLine?.call(i + 1, lines.length);
       final line = lines[i];
       if (line.text.trim().isEmpty) continue;
-      final plan = planMotion(style.motion, line.text, line.end - line.start, fps: fps);
+      final plan = planMotion(style.motion, line.text, line.end - line.start, fps: fps, wordOffsets: line.words);
       for (var k = 0; k < plan.length; k++) {
         final f = plan[k];
         final path = '$folder/lyric_${i}_$k.png';

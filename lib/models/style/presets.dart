@@ -200,6 +200,26 @@ class StylePreset {
       ),
     ),
     StylePreset(
+      'Kinetic',
+      VideoStyle(
+        font: LyricFont.poster,
+        effect: LyricEffect.shadow,
+        motion: LyricMotion.kinetic,
+        wave: WaveStyle.bars,
+        themeId: 'suno',
+      ),
+    ),
+    StylePreset(
+      'Kinetic Neon',
+      VideoStyle(
+        font: LyricFont.clean,
+        effect: LyricEffect.glow,
+        motion: LyricMotion.kinetic,
+        wave: WaveStyle.led,
+        themeId: 'neon',
+      ),
+    ),
+    StylePreset(
       'Minimal',
       VideoStyle(
         font: LyricFont.clean,

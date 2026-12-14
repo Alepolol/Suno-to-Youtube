@@ -1,10 +1,19 @@
 import 'dart:math' as math;
 
 import '../../models/style/lyric_motion.dart';
+import '../../utils/word_times.dart';
 
 /// How one lyric picture should look at a moment of its animation.
 class LyricFrameState {
-  const LyricFrameState({this.alpha = 1, this.dy = 0, this.scale = 1, this.chars, this.sungWords});
+  const LyricFrameState({
+    this.alpha = 1,
+    this.dy = 0,
+    this.scale = 1,
+    this.chars,
+    this.sungWords,
+    this.shownWords,
+    this.freshAlpha = 1,
+  });
 
   /// 0 = invisible, 1 = fully shown.
   final double alpha;
@@ -20,6 +29,12 @@ class LyricFrameState {
 
   /// Karaoke: how many words are lit up (null = not karaoke).
   final int? sungWords;
+
+  /// Word by word: how many words are showing (null = all).
+  final int? shownWords;
+
+  /// Word by word: how see-through the newest word is (fades in).
+  final double freshAlpha;
 
   static const full = LyricFrameState();
 }
@@ -38,7 +53,20 @@ class PlannedFrame {
 /// every picture has to be drawn on the phone.
 ///
 /// The durations always add up to exactly [seconds].
-List<PlannedFrame> planMotion(LyricMotion motion, String text, double seconds, {int fps = 20}) {
+///
+/// [wordOffsets]: when each word is sung (seconds after the line starts),
+/// from the AI. Karaoke and word-by-word follow them; without them, words
+/// are spread evenly.
+List<PlannedFrame> planMotion(
+  LyricMotion motion,
+  String text,
+  double seconds, {
+  int fps = 20,
+  List<double?>? wordOffsets,
+}) {
+  if (motion == LyricMotion.karaoke || motion == LyricMotion.kinetic) {
+    return _planWords(motion, text, seconds, wordOffsets, 1 / fps);
+  }
   final step = 1 / fps;
   final frames = <LyricFrameState>[];
   final durations = <double>[];
@@ -53,7 +81,7 @@ List<PlannedFrame> planMotion(LyricMotion motion, String text, double seconds, {
   // Short lines get no exit animation, very short ones no animation at all.
   final roomy = seconds >= 0.9;
   if (motion == LyricMotion.none || seconds < 0.4) {
-    return [PlannedFrame(0, seconds, motion == LyricMotion.karaoke ? LyricFrameState(sungWords: _words(text).length) : LyricFrameState.full)];
+    return [PlannedFrame(0, seconds, LyricFrameState.full)];
   }
 
   List<LyricFrameState> fadeOut() =>
@@ -94,16 +122,8 @@ List<PlannedFrame> planMotion(LyricMotion motion, String text, double seconds, {
       }
       anim(fadeOut());
     case LyricMotion.karaoke:
-      // Light up word by word across the line. Longer words take longer.
-      final words = _words(text);
-      final n = math.min(words.length, 20);
-      final singTime = seconds * 0.9;
-      final weights = [for (var i = 0; i < n; i++) words[i].length + 2];
-      final total = weights.fold<int>(0, (a, b) => a + b);
-      for (var i = 0; i < n; i++) {
-        frames.add(LyricFrameState(sungWords: i == n - 1 ? words.length : i + 1));
-        durations.add(i == n - 1 ? -1 : singTime * weights[i] / total);
-      }
+    case LyricMotion.kinetic:
+      break; // handled by _planWords
   }
 
   // The "hold" picture gets whatever time is left over.
@@ -124,4 +144,45 @@ List<PlannedFrame> planMotion(LyricMotion motion, String text, double seconds, {
   return out;
 }
 
-List<String> _words(String text) => text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+/// Karaoke (words light up) and word by word (words appear), timed to when
+/// each word is sung. Words sung closer together than one video frame are
+/// grouped, so a fast rap line doesn't make hundreds of pictures.
+List<PlannedFrame> _planWords(LyricMotion motion, String text, double seconds, List<double?>? known, double step) {
+  final n = lineWords(text).length;
+  final kinetic = motion == LyricMotion.kinetic;
+  LyricFrameState at(int count, {double fresh = 1}) =>
+      kinetic ? LyricFrameState(shownWords: count, freshAlpha: fresh) : LyricFrameState(sungWords: count);
+  if (n == 0 || seconds < 0.2) return [PlannedFrame(0, seconds, at(n))];
+
+  final times = resolveWordOffsets(text, known, seconds);
+  // Moments where the word count changes: (time, words showing/lit).
+  final moments = <(double, int)>[];
+  for (var i = 0; i < n; i++) {
+    final t = times[i];
+    if (moments.isNotEmpty && t - moments.last.$1 < step) {
+      moments[moments.length - 1] = (moments.last.$1, i + 1);
+    } else {
+      moments.add((t, i + 1));
+    }
+  }
+
+  final out = <PlannedFrame>[];
+  void add(double from, double to, LyricFrameState s) {
+    if (to - from > 0.0005) out.add(PlannedFrame(from, to - from, s));
+  }
+
+  // Before the first word: karaoke shows the line unlit; word-by-word shows nothing yet.
+  add(0, moments.first.$1, at(0));
+  for (var k = 0; k < moments.length; k++) {
+    final (t, count) = moments[k];
+    final end = k + 1 < moments.length ? moments[k + 1].$1 : seconds;
+    if (kinetic && end - t > step * 2) {
+      // The new word fades in over one frame.
+      add(t, t + step, at(count, fresh: 0.45));
+      add(t + step, end, at(count));
+    } else {
+      add(t, end, at(count));
+    }
+  }
+  return out;
+}

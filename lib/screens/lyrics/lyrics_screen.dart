@@ -86,8 +86,19 @@ class _LyricsScreenState extends State<LyricsScreen> {
       if (useTap == null || !mounted) return;
     }
     if (!mounted) return;
+    // Word times relative to each line's start (null = word not heard).
+    final wordOffsets = [
+      for (var i = 0; i < lines.length; i++)
+        i < result.wordTimes.length
+            ? [for (final t in result.wordTimes[i]) t == null ? null : t - result.starts[i]]
+            : null,
+    ];
     final timed = await LyricReviewScreen.open(context,
-        audioPath: widget.audioPath, lines: lines, starts: result.starts, guessed: result.guessed);
+        audioPath: widget.audioPath,
+        lines: lines,
+        starts: result.starts,
+        guessed: result.guessed,
+        wordOffsets: wordOffsets);
     if (timed != null) _done(timed);
   }
 
@@ -97,7 +108,8 @@ class _LyricsScreenState extends State<LyricsScreen> {
     final timed = await LyricReviewScreen.open(context,
         audioPath: widget.audioPath,
         lines: [for (final l in synced) l.text],
-        starts: [for (final l in synced) l.start]);
+        starts: [for (final l in synced) l.start],
+        wordOffsets: [for (final l in synced) l.words]);
     if (timed != null) _done(timed);
   }
 

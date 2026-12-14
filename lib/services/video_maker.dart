@@ -7,6 +7,7 @@ import '../utils/file_names.dart';
 import 'render/ffmpeg_runner.dart';
 import 'render/frame_filter.dart';
 import 'render/lyric_painter.dart';
+import 'render/title_card_painter.dart';
 import 'render/main_command.dart';
 
 export 'render/ffmpeg_runner.dart' show VideoCancelled, VideoFailed;
@@ -81,6 +82,13 @@ class VideoMaker {
           buildLyricPlaylist(overlays, blankPath: blank, songSeconds: seconds ?? overlays.last.end + 5));
     }
 
+    // Title card picture (Pro).
+    String? titleCard;
+    if (job.titleCard) {
+      _runner.checkCancelled();
+      titleCard = await TitleCardPainter.paint(title: job.title, style: job.style, width: w!, height: h!, folder: work);
+    }
+
     // Step 3: the main video. Counts as the remaining 90%.
     const stage = 'Making your video';
     onProgress(0.1, stage);
@@ -98,6 +106,8 @@ class VideoMaker {
       waveEnd: job.style.theme.waveEnd,
       lyricPlaylistPath: playlist,
       lyricTop: lyricBand(h, aboveWaveform: job.waveform, position: job.style.position).top,
+      zoom: job.zoom,
+      titleCardPath: titleCard,
       outPath: outPath,
     );
     await _runner.run(args, onTimeMs: (ms) {

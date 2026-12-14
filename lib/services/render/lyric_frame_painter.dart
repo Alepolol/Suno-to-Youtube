@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/style/lyric_effect.dart';
+import '../../models/style/lyric_motion.dart';
 import '../../models/style/text_position.dart';
 import '../../models/style/video_style.dart';
 import 'lyric_motion_plan.dart';
@@ -33,21 +34,35 @@ class LyricFramePainter {
     final darkText = textColor.computeLuminance() < 0.4;
     final fs = fontSize;
 
-    // Each word may get its own colour (karaoke) or be hidden (typewriter).
+    // Each word may get its own colour (karaoke), be hidden (typewriter,
+    // word by word) or be emphasised (word by word).
     final spans = <InlineSpan>[];
     final words = t.split(' ');
+    final kinetic = style.motion == LyricMotion.kinetic;
+    final big = kinetic ? emphasisWords(words) : const <int>{};
     var charsLeft = state.chars ?? 1 << 30;
     for (var i = 0; i < words.length; i++) {
       final word = i < words.length - 1 ? '${words[i]} ' : words[i];
       final sung = state.sungWords == null || i < state.sungWords!;
-      final visible = word.substring(0, math.min(word.length, math.max(0, charsLeft)));
+      final size = big.contains(i) ? fs * 1.3 : fs;
+      final shown = state.shownWords == null || i < state.shownWords!;
+      final visible = shown ? word.substring(0, math.min(word.length, math.max(0, charsLeft))) : '';
       final hidden = word.substring(visible.length);
       charsLeft -= word.length;
-      final colour = state.sungWords == null ? textColor : (sung ? accent : textColor.withValues(alpha: 0.55));
-      if (visible.isNotEmpty) spans.add(TextSpan(text: visible, style: _look(colour, fs, accent, darkText, sung)));
+      var colour = state.sungWords == null ? textColor : (sung ? accent : textColor.withValues(alpha: 0.55));
+      if (big.contains(i)) colour = accent;
+      // The newest word fades in.
+      final fresh = state.shownWords != null && i == state.shownWords! - 1 && state.freshAlpha < 1;
+      if (visible.isNotEmpty) {
+        final look = _look(colour, size, accent, darkText, sung);
+        spans.add(TextSpan(
+          text: visible,
+          style: fresh ? look.copyWith(color: look.color?.withValues(alpha: state.freshAlpha)) : look,
+        ));
+      }
       // Hidden letters still take up room, so the line doesn't jump around.
       if (hidden.isNotEmpty) {
-        spans.add(TextSpan(text: hidden, style: TextStyle(color: const Color(0x00000000), fontSize: fs)));
+        spans.add(TextSpan(text: hidden, style: TextStyle(color: const Color(0x00000000), fontSize: size)));
       }
     }
 
@@ -103,7 +118,7 @@ class LyricFramePainter {
       layout([
         for (final s in spans)
           if (s is TextSpan && (s.style?.color?.a ?? 1) > 0)
-            TextSpan(text: s.text, style: TextStyle(fontSize: fs, foreground: stroke))
+            TextSpan(text: s.text, style: TextStyle(fontSize: s.style?.fontSize ?? fs, foreground: stroke))
           else
             s,
       ]).paint(canvas, origin);
@@ -112,6 +127,16 @@ class LyricFramePainter {
     painter.paint(canvas, origin);
     if (state.alpha < 1) canvas.restore();
     canvas.restore();
+  }
+
+  /// Word by word: the 1 or 2 strongest words of a line (the longest ones,
+  /// 5+ letters) get drawn bigger, in the accent colour.
+  static Set<int> emphasisWords(List<String> words) {
+    int letters(String w) => w.replaceAll(RegExp(r'[^\p{L}]', unicode: true), '').length;
+    final ranked = [for (var i = 0; i < words.length; i++) i]
+      ..sort((a, b) => letters(words[b]).compareTo(letters(words[a])));
+    final pick = ranked.where((i) => letters(words[i]) >= 5).take(words.length > 6 ? 2 : 1);
+    return pick.toSet();
   }
 
   /// The text look for one piece of a line, per effect.

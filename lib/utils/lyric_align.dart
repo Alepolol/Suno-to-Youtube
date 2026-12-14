@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'word_times.dart';
+
 /// A word the AI heard, and when it started (seconds).
 class HeardWord {
   const HeardWord(this.text, this.start);
@@ -10,7 +12,7 @@ class HeardWord {
 
 /// Result of matching the pasted lyrics to what the AI heard.
 class AlignResult {
-  const AlignResult(this.starts, this.guessed);
+  const AlignResult(this.starts, this.guessed, [this.wordTimes = const []]);
 
   /// Start time (seconds) for every lyric line.
   final List<double> starts;
@@ -18,6 +20,10 @@ class AlignResult {
   /// True for lines the AI didn't hear clearly; their time was estimated
   /// from the lines around them. The review screen highlights these.
   final List<bool> guessed;
+
+  /// For each line, when each of its words was heard (absolute seconds,
+  /// null = not heard). Same word split as lineWords().
+  final List<List<double?>> wordTimes;
 
   int get matchedLines => guessed.where((g) => !g).length;
 
@@ -56,12 +62,17 @@ AlignResult alignLyrics(List<String> lines, List<HeardWord> heard) {
   // Lyric words, remembering which line each came from.
   final lw = <String>[];
   final lineOf = <int>[];
+  final tokOf = <int>[]; // which word of its line
+  final wordTimes = <List<double?>>[];
   for (var i = 0; i < lines.length; i++) {
-    for (final w in lines[i].split(RegExp(r'\s+'))) {
-      final n = normWord(w);
+    final words = lineWords(lines[i]);
+    wordTimes.add(List<double?>.filled(words.length, null));
+    for (var t = 0; t < words.length; t++) {
+      final n = normWord(words[t]);
       if (n.isNotEmpty) {
         lw.add(n);
         lineOf.add(i);
+        tokOf.add(t);
       }
     }
   }
@@ -119,6 +130,7 @@ AlignResult alignLyrics(List<String> lines, List<HeardWord> heard) {
   final keys = match.keys.toList()..sort();
   for (final k in keys) {
     starts[lineOf[k]] ??= ht[match[k]!];
+    wordTimes[lineOf[k]][tokOf[k]] = ht[match[k]!];
   }
   final guessed = [for (final st in starts) st == null];
 
@@ -143,7 +155,7 @@ AlignResult alignLyrics(List<String> lines, List<HeardWord> heard) {
   for (var k = 1; k < out.length; k++) {
     if (out[k] <= out[k - 1]) out[k] = out[k - 1] + 0.3;
   }
-  return AlignResult(out, guessed);
+  return AlignResult(out, guessed, wordTimes);
 }
 
 /// Guesses whether lyrics are mostly Malay or English, for the AI.

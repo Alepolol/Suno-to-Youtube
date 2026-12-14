@@ -335,7 +335,7 @@ class _WizardScreenState extends State<WizardScreen> {
           waveform: d.waveform,
           onWaveform: d.setWaveform,
           onLocked: _openPaywall,
-          extraTiles: [_slideshowTile(), _lyricsTile(), _styleTile()],
+          extraTiles: [_slideshowTile(), _lyricsTile(), _zoomTile(), _titleCardTile(), _styleTile()],
         ),
         PublishStep(
           title: d.cleanTitle,
@@ -402,6 +402,41 @@ class _WizardScreenState extends State<WizardScreen> {
     );
   }
 
+  /// An on/off Pro extra (moving picture, title card).
+  Widget _switchTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final locked = !_unlocked;
+    return ExtraTile(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      locked: locked,
+      onTap: locked ? _openPaywall : () => onChanged(!value),
+      trailing: Switch(value: value, onChanged: onChanged),
+    );
+  }
+
+  Widget _zoomTile() => _switchTile(
+        icon: Icons.zoom_out_map_rounded,
+        title: 'Moving picture',
+        subtitle: 'Your picture slowly zooms in and out, like a film',
+        value: _draft.zoom,
+        onChanged: _draft.setZoom,
+      );
+
+  Widget _titleCardTile() => _switchTile(
+        icon: Icons.title_rounded,
+        title: 'Title card',
+        subtitle: 'Song name and artist fade in at the start',
+        value: _draft.titleCard,
+        onChanged: _draft.setTitleCard,
+      );
+
   /// Opens the style picker. Free users can browse and preview too.
   Widget _styleTile() {
     final d = _draft;
@@ -433,6 +468,8 @@ class _WizardScreenState extends State<WizardScreen> {
       if (d.waveform) 'Sound wave',
       if (d.images.length > 1) '${d.images.length} photos',
       if (d.lyrics.isNotEmpty) '${d.lyrics.length} lyric lines',
+      if (d.zoom) 'Moving picture',
+      if (d.titleCard) 'Title card',
       if (d.waveform || d.lyrics.isNotEmpty) StylePreset.nameFor(d.style) ?? 'Custom style',
       if (!_pro.isPro && d.toJob(isPro: true).usesPro) '🎁 uses 1 free Pro video',
     ];

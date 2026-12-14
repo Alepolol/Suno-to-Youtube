@@ -33,6 +33,8 @@ class VideoDraft extends ChangeNotifier {
   Future<void> loadStyle() async {
     final prefs = await SharedPreferences.getInstance();
     style = VideoStyle.decode(prefs.getString(_styleKey));
+    zoom = prefs.getBool(_zoomKey) ?? false;
+    titleCard = prefs.getBool(_titleKey) ?? false;
     notifyListeners();
   }
 
@@ -107,6 +109,25 @@ class VideoDraft extends ChangeNotifier {
     _changed();
   }
 
+  /// Pro switches that people tend to keep on, so they're remembered
+  /// between videos and app opens. Off by default: for free users each
+  /// one would use up a free Pro video.
+  bool zoom = false;
+  bool titleCard = false;
+  static const _zoomKey = 'opt_zoom', _titleKey = 'opt_title_card';
+
+  void setZoom(bool v) {
+    zoom = v;
+    _changed();
+    SharedPreferences.getInstance().then((p) => p.setBool(_zoomKey, v));
+  }
+
+  void setTitleCard(bool v) {
+    titleCard = v;
+    _changed();
+    SharedPreferences.getInstance().then((p) => p.setBool(_titleKey, v));
+  }
+
   void setLyrics(String text, List<LyricLine> timed) {
     lyricsText = text;
     lyrics = timed;
@@ -138,6 +159,8 @@ class VideoDraft extends ChangeNotifier {
         shape: shape,
         fit: fit,
         waveform: isPro && waveform,
+        zoom: isPro && zoom,
+        titleCard: isPro && titleCard,
         lyrics: isPro ? lyrics : const [],
         style: isPro ? style : const VideoStyle(),
       );

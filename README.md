@@ -84,3 +84,10 @@ Play Console needs a foreground service declaration for these (App content > For
 - `lib/services/usage_limit.dart` the 3-a-day limit
 - `lib/config/edition.dart` the tester switch: Pro free for closed testers. Set false before production.
 - Preview builds ignore the tester switch so the free tier can be tested; the Pro screen there has a reset button.
+
+## Lyric video upgrades
+
+- Word-by-word timing: AI sync keeps when each word is sung (`LyricLine.words`, relative to the line start). `utils/word_times.dart` fills gaps.
+- Karaoke now follows the real word timing; new "Word by word" animation (Kinetic presets) with emphasised key words.
+- Moving picture: gentle breathing zoom (re-scale + crop per frame; zoompan was 3x slower).
+- Title card: song name + artist (split from the video title) fade in for the first 4 seconds.
