@@ -1,97 +1,90 @@
-import 'dart:async';
 import 'dart:io';
 
-import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_kit.dart';
-import 'package:ffmpeg_kit_flutter_new_min_gpl/ffprobe_kit.dart';
-import 'package:ffmpeg_kit_flutter_new_min_gpl/return_code.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../models/render_job.dart';
 import '../utils/file_names.dart';
-import 'frame_filter.dart';
-import 'frame_options.dart';
+import 'render/ffmpeg_runner.dart';
+import 'render/frame_filter.dart';
+import 'render/lyric_painter.dart';
+import 'render/main_command.dart';
 
-/// Turns one song + one picture into a YouTube-ready MP4, right on the phone.
+export 'render/ffmpeg_runner.dart' show VideoCancelled, VideoFailed;
+
+/// Turns a [RenderJob] into a YouTube-ready MP4, right on the phone.
+///
+/// Step 1: each picture is framed once (blur, bars, shade) into a PNG.
+/// Step 2: lyric lines are drawn as transparent PNGs (if any).
+/// Step 3: the framed picture(s), song, waveform and lyrics become the video.
 class VideoMaker {
-  /// 2 pictures per second is plenty for a still image and keeps the
-  /// render fast and the file small.
-  static const _fps = 2;
-
-  int? _sessionId;
+  FfmpegRunner _runner = FfmpegRunner();
 
   /// Builds the video and returns where it was saved.
   /// [onProgress] gets a number from 0.0 to 1.0 while it works.
-  Future<String> make({
-    required String audioPath,
-    required String imagePath,
-    required String title,
-    required VideoShape shape,
-    required FitStyle fit,
-    required void Function(double) onProgress,
-  }) async {
-    final seconds = await _durationSeconds(audioPath);
-    final outPath = await _outputPath(title);
+  Future<String> make(RenderJob job, {required void Function(double) onProgress}) async {
+    _runner = FfmpegRunner();
+    final work = await _workFolder();
+    final seconds = await FfmpegRunner.durationSeconds(job.audioPath);
 
-    final args = <String>[
-      '-y', // overwrite an older video with the same name
-      '-loop', '1', '-framerate', '$_fps', '-i', imagePath, // the picture, repeated
-      '-i', audioPath, // the song
-      '-filter_complex', buildFrameFilter(shape, fit),
-      '-map', '[v]', '-map', '1:a',
-      '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage',
-      '-crf', '20', '-r', '$_fps',
-      ..._audioArgs(audioPath),
-      // Stop exactly when the song ends. If we couldn't read the length,
-      // fall back to "stop when the shortest input ends".
-      if (seconds != null) ...['-t', seconds.toStringAsFixed(3)] else '-shortest',
-      '-movflags', '+faststart', // lets YouTube start processing sooner
-      outPath,
-    ];
+    // Step 1: frame every picture. Counts as the first 10% of progress.
+    final framed = <String>[];
+    int? w, h;
+    for (var i = 0; i < job.imagePaths.length; i++) {
+      final out = '$work/framed_$i.png';
+      final filter = buildFrameFilter(job.shape, job.fit,
+          width: w, height: h, shade: job.needsShade);
+      await _runner.run([
+        '-y', '-i', job.imagePaths[i],
+        '-filter_complex', filter, '-map', '[v]',
+        '-frames:v', '1', out,
+      ]);
+      framed.add(out);
+      // The first picture decides the frame size for the rest
+      // (matters for "Same as photo" slideshows).
+      if (i == 0) {
+        final size = await FfmpegRunner.imageSize(out);
+        if (size == null) throw const VideoFailed('Could not read the framed picture size.');
+        (w, h) = size;
+      }
+      onProgress(0.1 * (i + 1) / job.imagePaths.length);
+    }
 
-    final done = Completer<String>();
-    final session = await FFmpegKit.executeWithArgumentsAsync(
-      args,
-      (session) async {
-        final code = await session.getReturnCode();
-        if (ReturnCode.isSuccess(code)) {
-          done.complete(outPath);
-        } else if (ReturnCode.isCancel(code)) {
-          done.completeError(const VideoCancelled());
-        } else {
-          final logs = await session.getLogsAsString();
-          done.completeError(VideoFailed(_lastLines(logs)));
-        }
-      },
-      null,
-      (stats) {
-        if (seconds == null || seconds <= 0) return;
-        final p = stats.getTime() / (seconds * 1000);
-        onProgress(p.clamp(0.0, 1.0));
-      },
+    // Step 2: draw lyric lines.
+    final overlays = job.hasLyrics
+        ? await LyricPainter.paintAll(job.lyrics,
+            width: w!, height: h!, folder: work, aboveWaveform: job.waveform)
+        : const <LyricOverlay>[];
+
+    // Step 3: the main video. Counts as the remaining 90%.
+    final outPath = await _outputPath(job.title);
+    final args = buildMainCommand(
+      framedImages: framed,
+      width: w!,
+      height: h!,
+      audioPath: job.audioPath,
+      seconds: seconds,
+      fps: job.fps,
+      waveform: job.waveform,
+      lyrics: overlays,
+      outPath: outPath,
     );
-    _sessionId = session.getSessionId();
-    return done.future;
+    await _runner.run(args, onTimeMs: (ms) {
+      if (seconds == null || seconds <= 0) return;
+      onProgress((0.1 + 0.9 * ms / (seconds * 1000)).clamp(0.0, 1.0));
+    });
+    return outPath;
   }
 
   /// Stops a render that's in progress.
-  Future<void> cancel() async {
-    final id = _sessionId;
-    if (id != null) await FFmpegKit.cancel(id);
-  }
+  Future<void> cancel() => _runner.cancel();
 
-  /// MP3/M4A/AAC go in untouched (no quality loss).
-  /// Anything else (like WAV) is converted to high-quality AAC.
-  List<String> _audioArgs(String audioPath) {
-    const copyable = {'mp3', 'm4a', 'aac'};
-    if (copyable.contains(extensionOf(audioPath))) {
-      return ['-c:a', 'copy'];
-    }
-    return ['-c:a', 'aac', '-b:a', '320k'];
-  }
-
-  Future<double?> _durationSeconds(String audioPath) async {
-    final session = await FFprobeKit.getMediaInformation(audioPath);
-    final raw = session.getMediaInformation()?.getDuration();
-    return raw == null ? null : double.tryParse(raw);
+  /// A fresh scratch folder for this render's in-between files.
+  Future<String> _workFolder() async {
+    final tmp = await getTemporaryDirectory();
+    final dir = Directory('${tmp.path}/render');
+    if (await dir.exists()) await dir.delete(recursive: true);
+    await dir.create(recursive: true);
+    return dir.path;
   }
 
   Future<String> _outputPath(String title) async {
@@ -100,23 +93,4 @@ class VideoMaker {
     await folder.create(recursive: true);
     return '${folder.path}/${safeFileName(title)}.mp4';
   }
-
-  String _lastLines(String logs) {
-    final lines = logs.trim().split('\n');
-    final start = lines.length > 12 ? lines.length - 12 : 0;
-    return lines.sublist(start).join('\n');
-  }
-}
-
-/// The user pressed Cancel.
-class VideoCancelled implements Exception {
-  const VideoCancelled();
-}
-
-/// FFmpeg gave up. [details] holds the end of its log for troubleshooting.
-class VideoFailed implements Exception {
-  const VideoFailed(this.details);
-  final String details;
-  @override
-  String toString() => 'Video failed:\n$details';
 }

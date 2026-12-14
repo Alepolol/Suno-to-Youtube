@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/frame_options.dart';
+import '../../models/frame_options.dart';
 import '../../services/picker_service.dart';
 import '../../widgets/cover_preview.dart';
 import '../../widgets/layout_picker.dart';

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../services/frame_options.dart';
+import '../models/frame_options.dart';
 
 /// Lets you choose the video's shape (16:9, 9:16...) and how the picture
 /// fills it (blur, black bars, zoom).

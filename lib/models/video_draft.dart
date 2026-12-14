@@ -1,0 +1,130 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../services/picker_service.dart';
+import '../utils/file_names.dart';
+import 'frame_options.dart';
+import 'lyric_line.dart';
+import 'render_job.dart';
+
+/// Every choice the user has made for the video they're building.
+/// Screens read from it and call its methods; it tells them when to redraw.
+class VideoDraft extends ChangeNotifier {
+  final title = TextEditingController();
+
+  PickedFile? audio;
+
+  /// First photo is the cover. More photos (Pro) make a slideshow.
+  final List<PickedFile> images = [];
+
+  VideoShape shape = VideoShape.original;
+  FitStyle fit = FitStyle.blur;
+
+  // Pro extras
+  bool waveform = false;
+  List<LyricLine> lyrics = const [];
+  String lyricsText = '';
+
+  /// Where the finished video is, or null if it needs (re)making.
+  String? videoPath;
+
+  static const maxPhotos = 10;
+
+  PickedFile? get cover => images.isEmpty ? null : images.first;
+
+  String get cleanTitle {
+    final t = title.text.trim();
+    if (t.isNotEmpty) return t;
+    final a = audio;
+    return a == null ? '' : titleFromFileName(a.name);
+  }
+
+  /// Any change means the old video is out of date.
+  void _changed() {
+    videoPath = null;
+    notifyListeners();
+  }
+
+  void setAudio(PickedFile file) {
+    audio = file;
+    title.text = titleFromFileName(file.name);
+    // New song = old lyric timings no longer fit.
+    lyrics = const [];
+    _changed();
+  }
+
+  void setCover(PickedFile file) {
+    if (images.isEmpty) {
+      images.add(file);
+    } else {
+      images[0] = file;
+    }
+    _changed();
+  }
+
+  void addPhoto(PickedFile file) {
+    if (images.length >= maxPhotos) return;
+    images.add(file);
+    _changed();
+  }
+
+  void removePhoto(int index) {
+    if (index <= 0 || index >= images.length) return; // cover stays
+    images.removeAt(index);
+    _changed();
+  }
+
+  void setShape(VideoShape v) {
+    shape = v;
+    _changed();
+  }
+
+  void setFit(FitStyle v) {
+    fit = v;
+    _changed();
+  }
+
+  void setWaveform(bool v) {
+    waveform = v;
+    _changed();
+  }
+
+  void setLyrics(String text, List<LyricLine> timed) {
+    lyricsText = text;
+    lyrics = timed;
+    _changed();
+  }
+
+  void setVideo(String? path) {
+    videoPath = path;
+    notifyListeners();
+  }
+
+  /// Clear everything for a brand-new video.
+  void reset() {
+    audio = null;
+    images.clear();
+    title.clear();
+    waveform = false;
+    lyrics = const [];
+    lyricsText = '';
+    videoPath = null;
+    notifyListeners();
+  }
+
+  /// The recipe for the video maker. Pro extras only apply if [isPro].
+  RenderJob toJob({required bool isPro}) => RenderJob(
+        audioPath: audio!.path,
+        imagePaths: isPro ? images.map((e) => e.path).toList() : [images.first.path],
+        title: cleanTitle,
+        shape: shape,
+        fit: fit,
+        waveform: isPro && waveform,
+        lyrics: isPro ? lyrics : const [],
+      );
+
+  @override
+  void dispose() {
+    title.dispose();
+    super.dispose();
+  }
+}

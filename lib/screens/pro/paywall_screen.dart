@@ -1,0 +1,127 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../services/pro_status.dart';
+import '../../services/usage_limit.dart';
+import '../../theme/brand.dart';
+import '../../widgets/gradient_button.dart';
+
+/// The upgrade screen. Lists what Pro gives you and how to get it.
+/// Billing buttons are added in the billing stage; preview builds get
+/// a test unlock button instead.
+class PaywallScreen extends StatelessWidget {
+  const PaywallScreen({super.key, this.purchaseArea});
+
+  /// The plan picker and buy button (from the billing stage).
+  final Widget? purchaseArea;
+
+  static Future<void> open(BuildContext context, {Widget? purchaseArea}) {
+    return Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PaywallScreen(purchaseArea: purchaseArea),
+    ));
+  }
+
+  static const _features = [
+    (Icons.lyrics_rounded, 'Lyric videos', 'Your lyrics on screen, timed to the song'),
+    (Icons.collections_rounded, 'Photo slideshow', 'Up to 10 photos with smooth fades'),
+    (Icons.graphic_eq_rounded, 'Sound wave', 'Animated wave that moves with the music'),
+    (Icons.all_inclusive_rounded, 'Unlimited videos', 'No daily limit (free is ${UsageLimit.freePerDay}/day)'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Colors.transparent),
+      extendBodyBehindAppBar: true,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: Brand.backgroundGlow),
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            children: [
+              const GradientText(
+                'Suno to YouTube Pro',
+                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Turn your songs into proper music videos.',
+                style: TextStyle(color: Brand.muted, fontSize: 15),
+              ),
+              const SizedBox(height: 24),
+              for (final f in _features) _FeatureRow(icon: f.$1, title: f.$2, subtitle: f.$3),
+              const SizedBox(height: 24),
+              ?purchaseArea,
+              if (kPreviewBuild) const _PreviewUnlock(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureRow extends StatelessWidget {
+  const _FeatureRow({required this.icon, required this.title, required this.subtitle});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: Brand.gradient),
+            child: Icon(icon, color: Colors.white, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                Text(subtitle, style: const TextStyle(color: Brand.muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Preview builds only: lets you test Pro features without paying.
+class _PreviewUnlock extends StatelessWidget {
+  const _PreviewUnlock();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: ProStatus.instance,
+      builder: (context, _) {
+        final on = ProStatus.instance.isPro;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 12),
+            const Text(
+              'PREVIEW BUILD: test unlock (not in the real app)',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Brand.muted, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            GradientButton(
+              label: on ? 'Turn Pro off' : 'Unlock Pro for testing',
+              icon: on ? Icons.lock_rounded : Icons.lock_open_rounded,
+              onPressed: () => ProStatus.instance.setPreviewPro(!on),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

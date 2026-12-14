@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../services/frame_options.dart';
+import '../models/frame_options.dart';
 
 /// Shows roughly how the cover will look in the chosen frame shape,
 /// so you can pick the layout before rendering.

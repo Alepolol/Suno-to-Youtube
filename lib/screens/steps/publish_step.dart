@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/frame_options.dart';
+import '../../models/frame_options.dart';
 import '../../services/usage_limit.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
@@ -24,6 +24,7 @@ class PublishStep extends StatelessWidget {
     required this.onPublish,
     required this.onStartOver,
     required this.remaining,
+    this.extrasSummary,
   });
 
   final String title;
@@ -41,12 +42,15 @@ class PublishStep extends StatelessWidget {
   /// Free videos left today, or null while loading.
   final int? remaining;
 
+  /// e.g. "Sound wave · 3 photos" (Pro extras), shown in the summary card.
+  final String? extrasSummary;
+
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        _Summary(title: title, imagePath: imagePath, shape: shape, fit: fit),
+        _Summary(title: title, imagePath: imagePath, shape: shape, fit: fit, extras: extrasSummary),
         const SizedBox(height: 28),
         if (rendering)
           _Progress(progress: progress, onCancel: onCancel)
@@ -104,12 +108,14 @@ class _Summary extends StatelessWidget {
     required this.imagePath,
     required this.shape,
     required this.fit,
+    this.extras,
   });
 
   final String title;
   final String? imagePath;
   final VideoShape shape;
   final FitStyle fit;
+  final String? extras;
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +153,8 @@ class _Summary extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(layout, style: const TextStyle(color: Brand.muted)),
+                if (extras != null)
+                  Text(extras!, style: const TextStyle(color: Brand.sunoOrange, fontSize: 13)),
               ],
             ),
           ),

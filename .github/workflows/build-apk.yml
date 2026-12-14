@@ -44,13 +44,13 @@ jobs:
       # arm64 only: that's every modern Android phone, and it keeps the APK small.
       - env:
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
+        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} ${{ github.ref_name != 'main' && '--dart-define=PREVIEW=true' || '' }}
 
       # The .aab file is what Google Play wants. It has every phone type inside;
       # Play sends each phone only the part it needs.
       - env:
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: flutter build appbundle --release --build-number=${{ github.run_number }}
+        run: flutter build appbundle --release --build-number=${{ github.run_number }} ${{ github.ref_name != 'main' && '--dart-define=PREVIEW=true' || '' }}
 
       - name: Rename files
         run: |
