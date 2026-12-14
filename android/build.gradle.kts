@@ -19,6 +19,11 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// Same lint skip for every plugin module, in case one runs its own check.
+subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

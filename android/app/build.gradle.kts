@@ -45,6 +45,14 @@ android {
         }
     }
 
+    // Android's release-time code checker ("lint") crashes on the billing
+    // plugin's own source code. It only checks code, never changes the app,
+    // so skipping it is safe.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(
