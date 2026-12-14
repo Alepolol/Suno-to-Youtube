@@ -58,6 +58,27 @@ double wordSimilarity(String a, String b) {
 /// and near-misses ("receives" for "receipts") a bit. Each line then
 /// starts at its first matched word. Lines with no matched word get a
 /// time between their neighbours.
+/// A word's consonant "skeleton": vowels dropped, doubled letters merged.
+/// Sounds survive mishearing better than spelling does:
+/// "alhamdulillah" -> "lhmdlh", "i'll humble it" -> "lhmblt".
+String consonantSkeleton(String w) {
+  final c = w.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '').replaceAll(RegExp(r'[aeiouy]'), '');
+  final out = StringBuffer();
+  for (var i = 0; i < c.length; i++) {
+    if (i == 0 || c[i] != c[i - 1]) out.write(c[i]);
+  }
+  return out.toString();
+}
+
+/// Long lyric words (Alhamdulillah, InsyaAllah, Subhanallah...) are often
+/// heard as 2 or 3 English words. True if [lyric] sounds like [heardJoined].
+bool soundsLikeSplit(String lyric, String heardJoined) {
+  if (lyric.length < 7) return false;
+  final a = consonantSkeleton(lyric), b = consonantSkeleton(heardJoined);
+  if (a.length < 4 || b.isEmpty) return false;
+  return wordSimilarity(a, b) >= 0.6;
+}
+
 AlignResult alignLyrics(List<String> lines, List<HeardWord> heard) {
   // Lyric words, remembering which line each came from.
   final lw = <String>[];
@@ -101,22 +122,52 @@ AlignResult alignLyrics(List<String> lines, List<HeardWord> heard) {
   for (var j = 1; j <= m; j++) {
     s[j] = j * gap;
   }
+  // One long lyric word matching 2 or 3 heard words joined together.
+  int split(int i, int j, int count) =>
+      j >= count && soundsLikeSplit(lw[i - 1], [for (var q = j - count; q < j; q++) hw[q]].join()) ? 1 : -99;
   for (var i = 1; i <= n; i++) {
     for (var j = 1; j <= m; j++) {
       final diag = s[(i - 1) * cols + j - 1] + score(lw[i - 1], hw[j - 1]);
       final up = s[(i - 1) * cols + j] + gap;
       final left = s[i * cols + j - 1] + gap;
-      s[i * cols + j] = math.max(diag, math.max(up, left));
+      var best = math.max(diag, math.max(up, left));
+      if (lw[i - 1].length >= 7) {
+        if (j >= 2) best = math.max(best, s[(i - 1) * cols + j - 2] + split(i, j, 2));
+        if (j >= 3) best = math.max(best, s[(i - 1) * cols + j - 3] + split(i, j, 3));
+      }
+      s[i * cols + j] = best;
     }
   }
 
   // Walk back to find which lyric word matched which heard word.
+  // [paired] also keeps the "lined up but didn't look alike" pairs: the AI
+  // heard *something* at that moment, just the wrong word (e.g.
+  // "Alhamdulillah" heard as "I'll humble it").
   final match = <int, int>{};
+  final paired = <int, int>{};
   var i = n, j = m;
   while (i > 0 && j > 0) {
     final sc = score(lw[i - 1], hw[j - 1]);
-    if (s[i * cols + j] == s[(i - 1) * cols + j - 1] + sc) {
+    final here = s[i * cols + j];
+    if (lw[i - 1].length >= 7) {
+      var took = 0;
+      for (final count in const [2, 3]) {
+        if (j >= count && split(i, j, count) > 0 && here == s[(i - 1) * cols + j - count] + 1) {
+          took = count;
+          break;
+        }
+      }
+      if (took > 0) {
+        match[i - 1] = j - took; // the word starts at the first heard piece
+        paired[i - 1] = j - took;
+        i--;
+        j -= took;
+        continue;
+      }
+    }
+    if (here == s[(i - 1) * cols + j - 1] + sc) {
       if (sc > 0) match[i - 1] = j - 1;
+      paired[i - 1] = j - 1;
       i--;
       j--;
     } else if (s[i * cols + j] == s[(i - 1) * cols + j] + gap) {
@@ -133,6 +184,32 @@ AlignResult alignLyrics(List<String> lines, List<HeardWord> heard) {
     wordTimes[lineOf[k]][tokOf[k]] = ht[match[k]!];
   }
   final guessed = [for (final st in starts) st == null];
+
+  // A line's first words were misheard: if something was heard for them
+  // after the previous line ended and before this line's first clear word,
+  // that's when the line really started.
+  var prevEnd = double.negativeInfinity; // last clear word of earlier lines
+  for (var line = 0; line < lines.length; line++) {
+    final idx = [for (var k = 0; k < n; k++) if (lineOf[k] == line) k];
+    final firstClear = idx.where(match.containsKey).firstOrNull;
+    if (firstClear != null) {
+      final clearTime = ht[match[firstClear]!];
+      for (final k in idx) {
+        if (k == firstClear) break;
+        final p = paired[k];
+        if (p == null) continue;
+        final t = ht[p];
+        if (t > prevEnd && t < clearTime) {
+          starts[line] = t;
+          wordTimes[line][tokOf[k]] = t;
+          break;
+        }
+      }
+    }
+    for (final k in idx) {
+      if (match.containsKey(k)) prevEnd = math.max(prevEnd, ht[match[k]!]);
+    }
+  }
 
   // Fill unheard lines between their neighbours, and keep times in order.
   final out = List<double>.filled(lines.length, 0);
