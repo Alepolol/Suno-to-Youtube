@@ -8,6 +8,8 @@ import '../services/share_service.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
 import '../theme/brand.dart';
+import '../widgets/photo_strip.dart';
+import '../widgets/extra_tile.dart';
 import '../widgets/step_header.dart';
 import '../widgets/wizard_bottom_bar.dart';
 import 'pro/paywall_screen.dart';
@@ -97,6 +99,11 @@ class _WizardScreenState extends State<WizardScreen> {
   }
 
   void _openPaywall() => PaywallScreen.open(context);
+
+  Future<void> _addPhoto() async {
+    final file = await PickerService.pickImage();
+    if (file != null) _draft.addPhoto(file);
+  }
 
   Future<void> _render() async {
     if (_draft.audio == null || _draft.cover == null) return;
@@ -276,6 +283,7 @@ class _WizardScreenState extends State<WizardScreen> {
           waveform: d.waveform,
           onWaveform: d.setWaveform,
           onLocked: _openPaywall,
+          extraTiles: [_slideshowTile()],
         ),
         PublishStep(
           title: d.cleanTitle,
@@ -293,6 +301,28 @@ class _WizardScreenState extends State<WizardScreen> {
           extrasSummary: _extrasSummary(),
         ),
       ],
+    );
+  }
+
+  Widget _slideshowTile() {
+    final d = _draft;
+    final locked = !_pro.isPro;
+    return ExtraTile(
+      icon: Icons.collections_rounded,
+      title: 'Photo slideshow',
+      subtitle: d.images.length > 1
+          ? '${d.images.length} photos with smooth fades'
+          : 'Add more photos that fade through the song',
+      locked: locked,
+      onTap: locked ? _openPaywall : _addPhoto,
+      child: d.images.isEmpty
+          ? null
+          : PhotoStrip(
+              photos: d.images,
+              max: VideoDraft.maxPhotos,
+              onAdd: _addPhoto,
+              onRemove: d.removePhoto,
+            ),
     );
   }
 
