@@ -4,6 +4,8 @@ import '../../models/lyric_line.dart';
 import '../../theme/brand.dart';
 import '../../utils/lyric_text.dart';
 import '../../widgets/gradient_button.dart';
+import 'auto_sync_screen.dart';
+import 'lyric_review_screen.dart';
 import 'lyric_sync_screen.dart';
 
 /// What the lyrics screens hand back to the app.
@@ -49,12 +51,58 @@ class _LyricsScreenState extends State<LyricsScreen> {
 
   List<String> get _lines => lyricLinesFrom(_text.text);
 
-  Future<void> _sync() async {
+  /// Manual: tap along while the song plays.
+  Future<void> _tapSync() async {
     final lines = _lines;
     if (lines.isEmpty) return;
     FocusScope.of(context).unfocus();
     final timed = await LyricSyncScreen.open(context, audioPath: widget.audioPath, lines: lines);
-    if (timed != null && mounted) Navigator.pop(context, LyricsResult(_text.text, timed));
+    if (timed != null) _done(timed);
+  }
+
+  /// AI: listens to the song and times every line, then you check them.
+  Future<void> _autoSync() async {
+    final lines = _lines;
+    if (lines.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    final result = await AutoSyncScreen.open(context, audioPath: widget.audioPath, lines: lines);
+    if (result == null || !mounted) return;
+
+    // If the AI heard too little, say so and offer tapping instead.
+    if (result.quality < 0.6) {
+      final useTap = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('The AI struggled with this song'),
+          content: Text('It only caught ${result.matchedLines} of ${lines.length} lines clearly. '
+              'You can check its guesses, or time the lyrics by tapping.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Check guesses')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Tap instead')),
+          ],
+        ),
+      );
+      if (useTap == true) return _tapSync();
+      if (useTap == null || !mounted) return;
+    }
+    if (!mounted) return;
+    final timed = await LyricReviewScreen.open(context,
+        audioPath: widget.audioPath, lines: lines, starts: result.starts, guessed: result.guessed);
+    if (timed != null) _done(timed);
+  }
+
+  /// Re-open the review list for lyrics that were already timed.
+  Future<void> _review() async {
+    final synced = widget.synced;
+    final timed = await LyricReviewScreen.open(context,
+        audioPath: widget.audioPath,
+        lines: [for (final l in synced) l.text],
+        starts: [for (final l in synced) l.start]);
+    if (timed != null) _done(timed);
+  }
+
+  void _done(List<LyricLine> timed) {
+    if (mounted) Navigator.pop(context, LyricsResult(_text.text, timed));
   }
 
   void _clear() => Navigator.pop(context, const LyricsResult('', []));
@@ -77,7 +125,7 @@ class _LyricsScreenState extends State<LyricsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Paste your lyrics. Section tags like [Verse 1] are removed automatically.',
+                'Paste your lyrics. Tags like [Verse 1] and notes like (softly) are removed automatically.',
                 style: TextStyle(color: Brand.muted),
               ),
               const SizedBox(height: 12),
@@ -99,9 +147,28 @@ class _LyricsScreenState extends State<LyricsScreen> {
               ),
               const SizedBox(height: 8),
               GradientButton(
-                label: widget.synced.isEmpty ? 'Sync to song' : 'Sync again',
-                icon: Icons.touch_app_rounded,
-                onPressed: count > 0 ? _sync : null,
+                label: widget.synced.isEmpty ? 'Auto-sync with AI' : 'Auto-sync again',
+                icon: Icons.auto_awesome_rounded,
+                onPressed: count > 0 ? _autoSync : null,
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton.icon(
+                      onPressed: count > 0 ? _tapSync : null,
+                      icon: const Icon(Icons.touch_app_rounded),
+                      label: const Text('Sync by tapping'),
+                    ),
+                  ),
+                  if (widget.synced.isNotEmpty)
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: _review,
+                        icon: const Icon(Icons.tune_rounded),
+                        label: const Text('Check timings'),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),

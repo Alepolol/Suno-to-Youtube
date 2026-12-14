@@ -1,13 +1,14 @@
 import '../models/lyric_line.dart';
 
 /// Turns pasted lyrics into the lines that will show on screen.
-/// Removes Suno section tags like [Verse 1] or [Chorus] and empty lines.
+/// Removes Suno section tags like [Verse 1], performance notes in
+/// brackets like (perlahan) or (Alhamdulillah), and empty lines.
 List<String> lyricLinesFrom(String pasted) {
-  final tag = RegExp(r'^\s*[\[(].*[\])]\s*$'); // a whole line in [ ] or ( )
+  final brackets = RegExp(r'\[[^\]]*\]|\([^)]*\)');
   return pasted
       .split('\n')
-      .map((l) => l.trim())
-      .where((l) => l.isNotEmpty && !tag.hasMatch(l))
+      .map((l) => l.replaceAll(brackets, '').replaceAll(RegExp(r'\s+'), ' ').trim())
+      .where((l) => l.isNotEmpty)
       .toList();
 }
 
