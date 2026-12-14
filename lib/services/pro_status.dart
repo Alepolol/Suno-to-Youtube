@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/edition.dart';
+
 /// True only in preview builds (the v2 branch). Lets you unlock Pro for
 /// testing without paying. Real builds from main never have this on.
 const kPreviewBuild = bool.fromEnvironment('PREVIEW');
@@ -20,7 +22,8 @@ class ProStatus extends ChangeNotifier {
   bool _paid = false;
   bool _preview = false;
 
-  bool get isPro => _paid || _preview;
+  /// Testers get Pro free while kTesterEdition is on (see config/edition.dart).
+  bool get isPro => kTesterEdition || _paid || _preview;
 
   /// Call once at app start, before billing checks with Google Play.
   Future<void> load() async {

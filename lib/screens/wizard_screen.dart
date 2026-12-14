@@ -12,6 +12,7 @@ import '../theme/brand.dart';
 import '../widgets/photo_strip.dart';
 import '../widgets/extra_tile.dart';
 import '../widgets/step_header.dart';
+import '../widgets/tester_thanks_sheet.dart';
 import '../widgets/wizard_bottom_bar.dart';
 import 'lyrics/lyrics_screen.dart';
 import 'pro/paywall_screen.dart';
@@ -58,6 +59,10 @@ class _WizardScreenState extends State<WizardScreen> {
     super.initState();
     _refreshRemaining();
     _draft.loadStyle();
+    // Testers: one-time "thank you, Pro is free" surprise.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) TesterThanksSheet.maybeShow(context);
+    });
   }
 
   Future<void> _refreshRemaining() async {

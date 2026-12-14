@@ -64,6 +64,17 @@ jobs:
             suno-to-youtube-build-${{ github.run_number }}.apk
             suno-to-youtube-build-${{ github.run_number }}.aab
 
+      # Reads the tester switch (lib/config/edition.dart) so the release
+      # notes can warn while Pro is free for everyone.
+      - name: Check tester switch
+        id: edition
+        run: |
+          if grep -q "kTesterEdition = true" lib/config/edition.dart; then
+            echo "note=⚠️ TESTER EDITION: Pro is FREE in this build. Closed testing only. NOT for production." >> "$GITHUB_OUTPUT"
+          else
+            echo "note=✅ Normal edition: Pro is paid. OK for production." >> "$GITHUB_OUTPUT"
+          fi
+
       # main = real builds for Play. v2 = preview builds for trying new features.
       - name: Publish as a Release
         uses: softprops/action-gh-release@v2
@@ -73,6 +84,8 @@ jobs:
           prerelease: ${{ github.ref_name != 'main' }}
           target_commitish: ${{ github.sha }}
           body: |
+            ${{ steps.edition.outputs.note }}
+
             📱 Install on phone: download the .apk
             🏪 For Google Play only: the .aab (phones can't open this one)
           files: |
