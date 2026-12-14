@@ -83,9 +83,15 @@ class AutoSyncService {
     // while the same AI on a normal processor heard every line.
     final engine = await WhisperEngine.load(
       modelPath,
-      config: const WhisperConfig(backend: WhisperBackend.cpu, useFlashAttention: false),
+      // DTW = a more precise way to time each word (preset 4 = tiny model).
+      config: const WhisperConfig(
+        backend: WhisperBackend.cpu,
+        useFlashAttention: false,
+        useDtw: true,
+        dtwModel: _dtwTinyPreset,
+      ),
     );
-    _report.writeln('engine: cpu, no flash attention');
+    _report.writeln('engine: cpu, no flash attention, dtw');
     var heard = <HeardWord>[];
     try {
       heard = await _listen(engine, pcm, onProgress, 'word mode',
@@ -169,11 +175,23 @@ class AutoSyncService {
     await sub.cancel();
     _checkCancel();
     final words = <HeardWord>[];
+    var dtwUsed = 0;
     for (final seg in result.segments) {
       final text = seg.text.trim();
       if (text.isEmpty || text.startsWith('[') || text.startsWith('(')) continue;
       final parts = text.split(RegExp(r'\s+'));
-      final from = seg.start.inMilliseconds / 1000.0, to = seg.end.inMilliseconds / 1000.0;
+      final precise = _dtwStart(seg);
+      if (precise != null) dtwUsed++;
+      if (parts.length == 1) {
+        // Word mode: one word per piece. Measured against Suno's exact
+        // timing on two songs: DTW times run 0.28 s late and the normal
+        // ones 0.1 s early, so both are corrected.
+        final t = precise != null ? precise - 0.28 : seg.start.inMilliseconds / 1000.0 + 0.1;
+        words.add(HeardWord(parts.first, math.max(0, t)));
+        continue;
+      }
+      final from = precise != null ? math.max(0.0, precise - 0.28) : seg.start.inMilliseconds / 1000.0;
+      final to = seg.end.inMilliseconds / 1000.0;
       // A phrase's time span often includes the music before it (the first
       // one usually "starts" at 0:00). Singing runs at roughly 0.45 s a
       // word, so pack the words toward the end of the span.
@@ -184,8 +202,23 @@ class AutoSyncService {
       }
     }
     final sample = result.segments.take(8).map((x) => x.text.trim()).join(' | ');
-    _report.writeln('$label: ${result.segments.length} segments, ${words.length} words. First: $sample');
+    _report.writeln('$label: ${result.segments.length} segments, ${words.length} words '
+        '($dtwUsed with precise timing). First: $sample');
     return words;
+  }
+
+  /// whisper.cpp's word-timing preset for the tiny model.
+  static const _dtwTinyPreset = 4;
+
+  /// The precise (DTW) start time of a piece's first real word, if any.
+  static double? _dtwStart(WhisperSegment seg) {
+    for (final t in seg.tokens) {
+      final text = t.text.trim();
+      if (text.isEmpty || text.startsWith('[')) continue;
+      final ms = t.dtwTimestamp.inMilliseconds;
+      return ms >= 0 ? ms / 1000.0 : null;
+    }
+    return null;
   }
 
   /// Notes what the song file contains (for the report).

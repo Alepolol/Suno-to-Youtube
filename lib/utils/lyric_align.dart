@@ -211,23 +211,45 @@ AlignResult alignLyrics(List<String> lines, List<HeardWord> heard) {
     }
   }
 
-  // Fill unheard lines between their neighbours, and keep times in order.
+  // Fill unheard lines. Between two heard lines: share the gap by how many
+  // words each line has. After the last heard line: a line takes about
+  // 0.45 s a word to sing (at least 2 s).
+  int wordsIn(int k) => math.max(1, lineWords(lines[k]).length);
+  double singTime(int k) => math.max(2.0, wordsIn(k) * 0.45);
   final out = List<double>.filled(lines.length, 0);
-  for (var k = 0; k < lines.length; k++) {
-    final known = starts[k];
-    if (known != null) {
-      out[k] = known;
+  var k = 0;
+  while (k < lines.length) {
+    if (starts[k] != null) {
+      out[k] = starts[k]!;
+      k++;
       continue;
     }
-    final prev = k > 0 ? out[k - 1] : 0.0;
-    double? next;
-    for (var q = k + 1; q < lines.length; q++) {
-      if (starts[q] != null) {
-        next = starts[q];
-        break;
+    var q = k;
+    while (q < lines.length && starts[q] == null) {
+      q++;
+    }
+    // Lines k..q-1 were not heard.
+    if (q < lines.length && k > 0) {
+      final a = out[k - 1], b = starts[q]!;
+      final total = [for (var x = k - 1; x < q; x++) wordsIn(x)].fold<int>(0, (p, c) => p + c);
+      var acc = 0;
+      for (var x = k; x < q; x++) {
+        acc += wordsIn(x - 1);
+        out[x] = a + (b - a) * acc / total;
+      }
+    } else if (q < lines.length) {
+      // Unheard lines before the first heard one: songs usually open with
+      // an intro, so spread them evenly between 0:00 and that line.
+      final b = starts[q]!, parts = q - k + 1;
+      for (var x = k; x < q; x++) {
+        out[x] = b * (x - k + 1) / parts;
+      }
+    } else {
+      for (var x = k; x < q; x++) {
+        out[x] = x == 0 ? 0 : out[x - 1] + singTime(x - 1);
       }
     }
-    out[k] = next == null ? prev + 2 : (prev + next) / 2;
+    k = q;
   }
   for (var k = 1; k < out.length; k++) {
     if (out[k] <= out[k - 1]) out[k] = out[k - 1] + 0.3;
