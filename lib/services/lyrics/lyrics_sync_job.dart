@@ -37,6 +37,9 @@ class LyricsSyncJob extends ChangeNotifier {
   /// Failed: why, in plain words.
   String? error;
 
+  /// Facts about the last sync, for "Copy AI report".
+  String report = '';
+
   /// True when finished but the AI caught under 60% of the lines.
   bool get struggled => result != null && result!.quality < 0.6;
 
@@ -100,6 +103,7 @@ class LyricsSyncJob extends ChangeNotifier {
       if (_service == service) error = 'Something went wrong while syncing. Try again, or sync by tapping.';
     } finally {
       if (_service == service) {
+        report = service.report;
         running = false;
         _service = null;
         notifyListeners();

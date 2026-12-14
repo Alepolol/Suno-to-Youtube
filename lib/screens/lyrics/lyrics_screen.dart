@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/lyric_line.dart';
@@ -261,11 +262,22 @@ class _LyricsScreenState extends State<LyricsScreen> {
           const Text('The AI struggled with this song', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text(msg, style: const TextStyle(color: Brand.muted, fontSize: 13)),
-          if (r != null)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(onPressed: _checkGuesses, child: const Text('Check guesses')),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (_job.report.isNotEmpty)
+                TextButton(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: 'Suno to YouTube AI report\n${_job.report}'));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('AI report copied. Send it to the developer.')),
+                    );
+                  },
+                  child: const Text('Copy AI report'),
+                ),
+              if (r != null) TextButton(onPressed: _checkGuesses, child: const Text('Check guesses')),
+            ],
+          ),
         ],
       ),
     );
