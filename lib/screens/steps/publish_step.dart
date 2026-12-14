@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/frame_options.dart';
+import '../../services/usage_limit.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/slide_to_publish.dart';
@@ -21,6 +22,8 @@ class PublishStep extends StatelessWidget {
     required this.onRender,
     required this.onCancel,
     required this.onPublish,
+    required this.onStartOver,
+    required this.remaining,
   });
 
   final String title;
@@ -33,6 +36,10 @@ class PublishStep extends StatelessWidget {
   final VoidCallback onRender;
   final VoidCallback onCancel;
   final Future<void> Function() onPublish;
+  final VoidCallback onStartOver;
+
+  /// Free videos left today, or null while loading.
+  final int? remaining;
 
   @override
   Widget build(BuildContext context) {
@@ -59,14 +66,33 @@ class PublishStep extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(color: Brand.muted, fontSize: 12),
           ),
-          const SizedBox(height: 12),
-          TextButton(onPressed: onRender, child: const Text('Make it again')),
-        ] else
+          const SizedBox(height: 24),
+          OutlinedButton.icon(
+            onPressed: onStartOver,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Make another video'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: Brand.cardBorder),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+            ),
+          ),
+        ] else ...[
           GradientButton(
             label: 'Make video',
             icon: Icons.movie_creation_rounded,
             onPressed: onRender,
           ),
+          if (remaining != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              '$remaining of ${UsageLimit.freePerDay} free videos left today',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Brand.muted, fontSize: 12),
+            ),
+          ],
+        ],
       ],
     );
   }

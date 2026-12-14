@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/frame_options.dart';
 import '../services/picker_service.dart';
 import '../services/share_service.dart';
+import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
 import '../theme/brand.dart';
 import '../utils/file_names.dart';
@@ -37,6 +38,20 @@ class _WizardScreenState extends State<WizardScreen> {
   bool _rendering = false;
   double _progress = 0;
   String? _videoPath;
+
+  /// Free videos left today. Null until loaded from the phone.
+  int? _remaining;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshRemaining();
+  }
+
+  Future<void> _refreshRemaining() async {
+    final left = await UsageLimit.remainingToday();
+    if (mounted) setState(() => _remaining = left);
+  }
 
   @override
   void dispose() {
@@ -107,6 +122,10 @@ class _WizardScreenState extends State<WizardScreen> {
   Future<void> _render() async {
     final audio = _audio, image = _image;
     if (audio == null || image == null) return;
+    if (await UsageLimit.remainingToday() <= 0) {
+      _showLimitReached();
+      return;
+    }
     setState(() {
       _rendering = true;
       _progress = 0;
@@ -123,6 +142,8 @@ class _WizardScreenState extends State<WizardScreen> {
           if (mounted) setState(() => _progress = p);
         },
       );
+      await UsageLimit.recordVideo();
+      await _refreshRemaining();
       if (mounted) setState(() => _videoPath = path);
     } on VideoCancelled {
       _toast('Cancelled.');
@@ -133,6 +154,35 @@ class _WizardScreenState extends State<WizardScreen> {
     } finally {
       if (mounted) setState(() => _rendering = false);
     }
+  }
+
+  /// Clears everything and goes back to step 1 for a brand-new video.
+  void _startOver() {
+    setState(() {
+      _audio = null;
+      _image = null;
+      _videoPath = null;
+      _progress = 0;
+      _title.clear();
+    });
+    _goTo(0);
+  }
+
+  void _showLimitReached() {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Daily limit reached'),
+        content: const Text(
+          'You\'ve made ${UsageLimit.freePerDay} free videos today. '
+          'Your limit resets at midnight.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
+        ],
+      ),
+    );
   }
 
   Future<void> _publish() async {
@@ -237,6 +287,8 @@ class _WizardScreenState extends State<WizardScreen> {
                           onRender: _render,
                           onCancel: _maker.cancel,
                           onPublish: _publish,
+                          onStartOver: _startOver,
+                          remaining: _remaining,
                         ),
                       ],
                     ),
