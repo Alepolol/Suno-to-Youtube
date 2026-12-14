@@ -51,3 +51,16 @@ Prices are set in Play Console. Preview builds (v2 branch) have a test unlock bu
 
 The app uses the GPL build of FFmpeg (for the H.264 video encoder), so if the app
 is ever distributed publicly, its source code must be released under the GPL too.
+
+## Styles (Pro)
+
+20 presets plus mix-your-own: 9 fonts x 5 text effects x 6 lyric animations x 3 positions x 6 wave styles x 8 colour themes.
+
+- `lib/models/style/` the parts (one small file each) and `presets.dart`
+- `lib/services/render/lyric_motion_plan.dart` splits a line into a few timed pictures (fade, slide, pop, type, karaoke)
+- `lib/services/render/lyric_frame_painter.dart` draws one lyric picture; used by BOTH the video and the live preview
+- `lib/services/render/wave_filter.dart` the 6 wave looks in FFmpeg, coloured through one shared step
+- `lib/widgets/style/` live preview, preset cards, option rows
+- `lib/screens/style/` the Style screen and the 10-second preview clip
+
+Free users can try and preview every style; they only go into the video with Pro.

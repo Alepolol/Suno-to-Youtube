@@ -16,6 +16,8 @@ import '../widgets/wizard_bottom_bar.dart';
 import 'lyrics/lyrics_screen.dart';
 import 'pro/paywall_screen.dart';
 import 'steps/cover_step.dart';
+import 'style/style_screen.dart';
+import '../models/style/presets.dart';
 import 'steps/extras_step.dart';
 import 'steps/publish_step.dart';
 import 'steps/song_step.dart';
@@ -55,6 +57,7 @@ class _WizardScreenState extends State<WizardScreen> {
   void initState() {
     super.initState();
     _refreshRemaining();
+    _draft.loadStyle();
   }
 
   Future<void> _refreshRemaining() async {
@@ -72,11 +75,11 @@ class _WizardScreenState extends State<WizardScreen> {
   // ---------- moving between steps ----------
 
   bool get _canGoNext => switch (_step) {
-        0 => _draft.audio != null,
-        1 => _draft.cover != null,
-        2 => true, // extras are optional
-        _ => false,
-      };
+    0 => _draft.audio != null,
+    1 => _draft.cover != null,
+    2 => true, // extras are optional
+    _ => false,
+  };
 
   void _goTo(int step) {
     FocusScope.of(context).unfocus(); // hide the keyboard
@@ -171,9 +174,7 @@ class _WizardScreenState extends State<WizardScreen> {
 
   void _toast(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
   }
 
   void _showLimitReached() {
@@ -206,9 +207,7 @@ class _WizardScreenState extends State<WizardScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Something went wrong'),
-        content: SingleChildScrollView(
-          child: SelectableText(details, style: const TextStyle(fontSize: 11)),
-        ),
+        content: SingleChildScrollView(child: SelectableText(details, style: const TextStyle(fontSize: 11))),
         actions: [
           TextButton(
             onPressed: () => Clipboard.setData(ClipboardData(text: details)),
@@ -242,12 +241,7 @@ class _WizardScreenState extends State<WizardScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      StepHeader(
-                        step: _step,
-                        total: _headers.length,
-                        title: header.$1,
-                        subtitle: header.$2,
-                      ),
+                      StepHeader(step: _step, total: _headers.length, title: header.$1, subtitle: header.$2),
                       const SizedBox(height: 24),
                       Expanded(child: _pagesView()),
                       const SizedBox(height: 12),
@@ -277,26 +271,14 @@ class _WizardScreenState extends State<WizardScreen> {
       // Only the buttons move between steps, so you can't swipe past one.
       physics: const NeverScrollableScrollPhysics(),
       children: [
-        SongStep(
-          audio: d.audio,
-          titleController: d.title,
-          onPick: _pickAudio,
-          onCopyTitle: _copyTitle,
-        ),
-        CoverStep(
-          image: d.cover,
-          shape: d.shape,
-          fit: d.fit,
-          onPick: _pickCover,
-          onShape: d.setShape,
-          onFit: d.setFit,
-        ),
+        SongStep(audio: d.audio, titleController: d.title, onPick: _pickAudio, onCopyTitle: _copyTitle),
+        CoverStep(image: d.cover, shape: d.shape, fit: d.fit, onPick: _pickCover, onShape: d.setShape, onFit: d.setFit),
         ExtrasStep(
           isPro: _pro.isPro,
           waveform: d.waveform,
           onWaveform: d.setWaveform,
           onLocked: _openPaywall,
-          extraTiles: [_slideshowTile(), _lyricsTile()],
+          extraTiles: [_slideshowTile(), _lyricsTile(), _styleTile()],
         ),
         PublishStep(
           title: d.cleanTitle,
@@ -331,12 +313,7 @@ class _WizardScreenState extends State<WizardScreen> {
       onTap: locked ? _openPaywall : _addPhoto,
       child: d.images.isEmpty
           ? null
-          : PhotoStrip(
-              photos: d.images,
-              max: VideoDraft.maxPhotos,
-              onAdd: _addPhoto,
-              onRemove: d.removePhoto,
-            ),
+          : PhotoStrip(photos: d.images, max: VideoDraft.maxPhotos, onAdd: _addPhoto, onRemove: d.removePhoto),
     );
   }
 
@@ -361,10 +338,35 @@ class _WizardScreenState extends State<WizardScreen> {
       subtitle: n > 0 ? '$n lines synced · tap to edit' : 'Paste lyrics and tap along to time them',
       locked: locked,
       onTap: locked ? _openPaywall : _openLyrics,
-      trailing: Icon(n > 0 ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
-          color: n > 0 ? Brand.sunoOrange : Brand.muted),
+      trailing: Icon(
+        n > 0 ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
+        color: n > 0 ? Brand.sunoOrange : Brand.muted,
+      ),
     );
   }
+
+  /// Opens the style picker. Free users can browse and preview too.
+  Widget _styleTile() {
+    final d = _draft;
+    final name = StylePreset.nameFor(d.style) ?? 'Custom mix';
+    final usable = d.waveform || d.lyrics.isNotEmpty;
+    return ExtraTile(
+      icon: Icons.palette_rounded,
+      title: 'Style',
+      subtitle: !_pro.isPro
+          ? '20 looks for your wave and lyrics · try them free'
+          : usable
+          ? '$name · tap to change'
+          : '$name · styles your wave and lyrics',
+      locked: !_pro.isPro,
+      onTap: d.cover == null ? _needCover : () => StyleScreen.open(context, d),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Brand.muted),
+    );
+  }
+
+  void _needCover() =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Pick a cover first to see styles on it.')));
 
   /// e.g. "Sound wave · 12 lyric lines" for the publish summary.
   String? _extrasSummary() {
@@ -374,6 +376,7 @@ class _WizardScreenState extends State<WizardScreen> {
       if (d.waveform) 'Sound wave',
       if (d.images.length > 1) '${d.images.length} photos',
       if (d.lyrics.isNotEmpty) '${d.lyrics.length} lyric lines',
+      if (d.waveform || d.lyrics.isNotEmpty) StylePreset.nameFor(d.style) ?? 'Custom style',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }

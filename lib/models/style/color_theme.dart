@@ -1,7 +1,13 @@
 /// Colours for the lyrics and the wave. Colours are 0xRRGGBB.
 class ColorTheme {
-  const ColorTheme(this.id, this.label, {required this.text, required this.accent, required this.waveStart, int? waveEnd})
-      : waveEnd = waveEnd ?? waveStart;
+  const ColorTheme(
+    this.id,
+    this.label, {
+    required this.text,
+    required this.accent,
+    required this.waveStart,
+    int? waveEnd,
+  }) : waveEnd = waveEnd ?? waveStart;
 
   final String id;
   final String label;
@@ -17,6 +23,12 @@ class ColorTheme {
   final int waveEnd;
 
   bool get waveIsGradient => waveStart != waveEnd;
+
+  @override
+  bool operator ==(Object other) => other is ColorTheme && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 
   static const all = [
     ColorTheme('white', 'Classic', text: 0xFFFFFF, accent: 0xFFD54F, waveStart: 0xFFFFFF),
