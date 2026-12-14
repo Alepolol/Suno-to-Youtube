@@ -78,7 +78,14 @@ class AutoSyncService {
     onProgress(AutoSyncStage.listening, 0);
     final language = guessLanguage(lines);
     _report.writeln('language: $language');
-    final engine = await WhisperEngine.load(modelPath);
+    // Run on the phone's main processor. Left on "automatic", some phones
+    // run it on the graphics chip, which heard only "[Music]" in testing
+    // while the same AI on a normal processor heard every line.
+    final engine = await WhisperEngine.load(
+      modelPath,
+      config: const WhisperConfig(backend: WhisperBackend.cpu, useFlashAttention: false),
+    );
+    _report.writeln('engine: cpu, no flash attention');
     var heard = <HeardWord>[];
     try {
       heard = await _listen(engine, pcm, onProgress, 'word mode',
@@ -90,8 +97,26 @@ class AutoSyncService {
             noContext: true, // stops the AI getting stuck repeating a word
           ));
       if (heard.length < 15) {
+        // Plain mode, and tell the AI not to write "[Music]".
         heard = await _listen(engine, pcm, onProgress, 'plain mode',
-            TranscribeOptions(language: language, tokenTimestamps: false, noContext: true));
+            TranscribeOptions(
+              language: language,
+              tokenTimestamps: false,
+              noContext: true,
+              suppressNonSpeechTokens: true,
+            ));
+      }
+      if (heard.length < 15) {
+        // Last try: give the AI a hint with the start of the lyrics.
+        final hint = lines.join(' ').split(RegExp(r'\s+')).take(40).join(' ');
+        heard = await _listen(engine, pcm, onProgress, 'hint mode',
+            TranscribeOptions(
+              language: language,
+              tokenTimestamps: false,
+              suppressNonSpeechTokens: true,
+              initialPrompt: hint,
+              carryInitialPrompt: true,
+            ));
       }
     } on AutoSyncCancelled {
       rethrow;
@@ -149,8 +174,13 @@ class AutoSyncService {
       if (text.isEmpty || text.startsWith('[') || text.startsWith('(')) continue;
       final parts = text.split(RegExp(r'\s+'));
       final from = seg.start.inMilliseconds / 1000.0, to = seg.end.inMilliseconds / 1000.0;
+      // A phrase's time span often includes the music before it (the first
+      // one usually "starts" at 0:00). Singing runs at roughly 0.45 s a
+      // word, so pack the words toward the end of the span.
+      final span = math.min(to - from, parts.length * 0.45);
+      final start = to - span;
       for (var k = 0; k < parts.length; k++) {
-        words.add(HeardWord(parts[k], from + (to - from) * k / parts.length));
+        words.add(HeardWord(parts[k], start + span * k / parts.length));
       }
     }
     final sample = result.segments.take(8).map((x) => x.text.trim()).join(' | ');
