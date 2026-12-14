@@ -23,27 +23,29 @@ repo page and download the newest `.apk`.
 
 ## Code map
 
-| File | What it does |
+| Folder | What's in it |
 |---|---|
-| `lib/main.dart` | Starts the app |
-| `lib/app.dart` | Theme and first screen |
-| `lib/theme/brand.dart` | Brand colours (Suno orange, YouTube red, black) and gradient |
-| `lib/screens/wizard_screen.dart` | Holds your choices and moves between the 3 steps |
-| `lib/screens/steps/song_step.dart` | Step 1: song and title |
-| `lib/screens/steps/cover_step.dart` | Step 2: cover and layout |
-| `lib/screens/steps/publish_step.dart` | Step 3: make video and slide to publish |
-| `lib/services/picker_service.dart` | Opens the file picker |
-| `lib/services/video_maker.dart` | Builds the video with FFmpeg |
-| `lib/services/frame_options.dart` | Video shapes (16:9, 9:16...) and fill styles |
-| `lib/services/frame_filter.dart` | Turns shape + fill into the FFmpeg picture recipe |
-| `lib/services/share_service.dart` | Opens the share menu |
-| `lib/widgets/step_header.dart` | Progress bars and step title |
-| `lib/widgets/pick_tile.dart` | Big tap-to-choose box |
-| `lib/widgets/gradient_button.dart` | Orange-to-red button |
-| `lib/widgets/slide_to_publish.dart` | The slide-to-publish control |
-| `lib/widgets/cover_preview.dart` | Preview of the cover in the chosen shape |
-| `lib/widgets/layout_picker.dart` | Shape chips and fill buttons |
-| `lib/utils/file_names.dart` | Title and file name helpers |
+| `lib/models/` | The data: your choices (`video_draft`), the render recipe (`render_job`), shapes, lyric lines |
+| `lib/screens/steps/` | The 4 steps: song, cover, extras (Pro), publish |
+| `lib/screens/lyrics/` | Paste lyrics, tap-to-sync screen |
+| `lib/screens/pro/` | Upgrade screen and plan picker |
+| `lib/services/render/` | The video engine: framing pictures, drawing lyrics, the FFmpeg command |
+| `lib/services/` | Pro status, Google Play billing, daily limit, file picker, share |
+| `lib/widgets/` | Reusable pieces: buttons, tiles, photo strip, preview |
+
+## Free vs Pro
+
+| | Free | Pro |
+|---|---|---|
+| Song + cover video, all layouts | ✅ | ✅ |
+| Videos per day | 5 | Unlimited |
+| Sound wave | | ✅ |
+| Photo slideshow (up to 10) | | ✅ |
+| Lyric video (tap-to-sync) | | ✅ |
+| Ads | None | None |
+
+Pro is a Google Play subscription, product ID `suno_pro`, with monthly and yearly base plans.
+Prices are set in Play Console. Preview builds (v2 branch) have a test unlock button.
 
 ## Licence note
 

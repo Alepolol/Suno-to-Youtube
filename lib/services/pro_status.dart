@@ -7,38 +7,46 @@ const kPreviewBuild = bool.fromEnvironment('PREVIEW');
 
 /// Whether this user has Pro. Screens listen to it and update instantly.
 ///
-/// Who sets it: in preview builds, the "Unlock for testing" button.
-/// Once billing is wired in, Google Play purchases set it.
+/// Who sets it: Google Play billing (see BillingService). The last known
+/// answer is remembered on the phone so Pro still works offline until
+/// Play can be asked again. Preview builds also have a test switch.
 class ProStatus extends ChangeNotifier {
   ProStatus._();
   static final instance = ProStatus._();
 
+  static const _cachedKey = 'pro_cached';
   static const _previewKey = 'preview_pro';
 
-  bool _isPro = false;
-  bool get isPro => _isPro;
+  bool _paid = false;
+  bool _preview = false;
 
-  /// Call once at app start.
+  bool get isPro => _paid || _preview;
+
+  /// Call once at app start, before billing checks with Google Play.
   Future<void> load() async {
-    if (kPreviewBuild) {
-      final prefs = await SharedPreferences.getInstance();
-      _isPro = prefs.getBool(_previewKey) ?? false;
-      notifyListeners();
-    }
-  }
-
-  /// Used by billing (and by the preview unlock button).
-  void setPro(bool value) {
-    if (_isPro == value) return;
-    _isPro = value;
+    final prefs = await SharedPreferences.getInstance();
+    _paid = prefs.getBool(_cachedKey) ?? false;
+    if (kPreviewBuild) _preview = prefs.getBool(_previewKey) ?? false;
     notifyListeners();
   }
 
-  /// Preview builds only: flip Pro on/off and remember it.
+  /// Called by billing with the latest answer from Google Play.
+  Future<void> setPaid(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_cachedKey, value);
+    if (_paid == value) return;
+    _paid = value;
+    notifyListeners();
+  }
+
+  /// Preview builds only: flip test Pro on/off and remember it.
   Future<void> setPreviewPro(bool value) async {
     if (!kPreviewBuild) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_previewKey, value);
-    setPro(value);
+    _preview = value;
+    notifyListeners();
   }
+
+  bool get previewOn => _preview;
 }

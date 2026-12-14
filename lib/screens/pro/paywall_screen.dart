@@ -4,20 +4,15 @@ import '../../services/pro_status.dart';
 import '../../services/usage_limit.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
+import 'plan_picker.dart';
 
-/// The upgrade screen. Lists what Pro gives you and how to get it.
-/// Billing buttons are added in the billing stage; preview builds get
-/// a test unlock button instead.
+/// The upgrade screen: what Pro gives you, the plans, and Subscribe.
+/// Preview builds also get a test unlock button.
 class PaywallScreen extends StatelessWidget {
-  const PaywallScreen({super.key, this.purchaseArea});
+  const PaywallScreen({super.key});
 
-  /// The plan picker and buy button (from the billing stage).
-  final Widget? purchaseArea;
-
-  static Future<void> open(BuildContext context, {Widget? purchaseArea}) {
-    return Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => PaywallScreen(purchaseArea: purchaseArea),
-    ));
+  static Future<void> open(BuildContext context) {
+    return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PaywallScreen()));
   }
 
   static const _features = [
@@ -50,7 +45,7 @@ class PaywallScreen extends StatelessWidget {
               const SizedBox(height: 24),
               for (final f in _features) _FeatureRow(icon: f.$1, title: f.$2, subtitle: f.$3),
               const SizedBox(height: 24),
-              ?purchaseArea,
+              const PlanPicker(),
               if (kPreviewBuild) const _PreviewUnlock(),
             ],
           ),
@@ -103,7 +98,7 @@ class _PreviewUnlock extends StatelessWidget {
     return ListenableBuilder(
       listenable: ProStatus.instance,
       builder: (context, _) {
-        final on = ProStatus.instance.isPro;
+        final on = ProStatus.instance.previewOn;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
