@@ -93,8 +93,11 @@ class LyricsSyncJob extends ChangeNotifier {
       ok = r.quality >= 0.6;
     } on AutoSyncCancelled {
       cancelled = true;
-    } catch (e) {
-      if (_service == service) error = '$e';
+    } on AutoSyncFailed catch (e) {
+      if (_service == service) error = e.message;
+    } catch (_) {
+      // Never show raw technical errors (they can be long web addresses).
+      if (_service == service) error = 'Something went wrong while syncing. Try again, or sync by tapping.';
     } finally {
       if (_service == service) {
         running = false;

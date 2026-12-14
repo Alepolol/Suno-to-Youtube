@@ -289,12 +289,20 @@ class _WizardScreenState extends State<WizardScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Something went wrong'),
-        content: SingleChildScrollView(child: SelectableText(details, style: const TextStyle(fontSize: 11))),
+        title: const Text("Your video couldn't be made"),
+        // Plain words for the user; the technical details are only copied
+        // (to send to us), never shown.
+        content: const Text(
+          'Please try again. If it keeps happening, try a different song file or picture, '
+          'or tap "Copy details" and send them to us so we can fix it.',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Clipboard.setData(ClipboardData(text: details)),
-            child: const Text('Copy error'),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: details));
+              _toast('Details copied');
+            },
+            child: const Text('Copy details'),
           ),
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
         ],

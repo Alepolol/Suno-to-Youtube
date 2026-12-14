@@ -41,24 +41,8 @@ class AutoSyncService {
   }) async {
     _cancelled = false;
 
-    // 1. Model
-    final mm = WhisperModelManager();
-    String modelPath;
-    try {
-      var file = await mm.findCatalogModel(WhisperModelCatalog.tiny);
-      if (file == null) {
-        onProgress(AutoSyncStage.downloadingModel, 0);
-        await for (final p in mm.downloadCatalogModel(WhisperModelCatalog.tiny)) {
-          if (_cancelled) throw const AutoSyncCancelled();
-          onProgress(AutoSyncStage.downloadingModel, p.fraction);
-        }
-        file = await mm.findCatalogModel(WhisperModelCatalog.tiny);
-        if (file == null) throw const AutoSyncFailed('The AI model download did not finish. Try again.');
-      }
-      modelPath = file.path;
-    } finally {
-      mm.close();
-    }
+    // 1. Model (one-time 75 MB download)
+    final modelPath = await _ensureModel(onProgress);
     _checkCancel();
 
     // 2. Audio: 16 kHz mono WAV, the format the AI expects.
@@ -100,7 +84,7 @@ class AutoSyncService {
       ];
     } catch (e) {
       if (_cancelled) throw const AutoSyncCancelled();
-      throw AutoSyncFailed('The AI could not listen to this song ($e).');
+      throw const AutoSyncFailed('The AI could not listen to this song. Try again, or sync by tapping.');
     } finally {
       _task = null;
       engine.dispose();
@@ -121,6 +105,44 @@ class AutoSyncService {
     // 4. Match
     onProgress(AutoSyncStage.matching, null);
     return alignLyrics(lines, heard);
+  }
+
+  /// How many times a broken model download is retried. Each try picks up
+  /// where the last one stopped (the library keeps the half-done file).
+  static const _downloadTries = 6;
+
+  /// Makes sure the AI model is on the phone, downloading it if needed.
+  /// Patchy mobile data often cuts big downloads, so a dropped connection
+  /// just waits a moment and resumes instead of failing.
+  Future<String> _ensureModel(void Function(AutoSyncStage, double?) onProgress) async {
+    for (var attempt = 1;; attempt++) {
+      final mm = WhisperModelManager();
+      try {
+        final found = await mm.findCatalogModel(WhisperModelCatalog.tiny);
+        if (found != null) return found.path;
+        onProgress(AutoSyncStage.downloadingModel, null);
+        await for (final p in mm.downloadCatalogModel(WhisperModelCatalog.tiny)) {
+          if (_cancelled) throw const AutoSyncCancelled();
+          onProgress(AutoSyncStage.downloadingModel, p.fraction);
+        }
+        final done = await mm.findCatalogModel(WhisperModelCatalog.tiny);
+        if (done != null) return done.path;
+      } on AutoSyncCancelled {
+        rethrow;
+      } catch (_) {
+        // Dropped connection, server hiccup, damaged download: try again.
+      } finally {
+        mm.close();
+      }
+      if (_cancelled) throw const AutoSyncCancelled();
+      if (attempt >= _downloadTries) {
+        throw const AutoSyncFailed(
+          "Couldn't download the lyrics AI (a one-time 75 MB download). "
+          'Check your internet (Wi-Fi works best) and try again. It picks up where it left off.',
+        );
+      }
+      await Future<void>.delayed(Duration(seconds: 2 * attempt));
+    }
   }
 
   void cancel() {
