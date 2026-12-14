@@ -71,3 +71,16 @@ Free users can try every style in the preview; they only go into the video with 
 a progress notification, then "Your video is ready, tap to publish". Users can switch apps; swiping
 the app closed still stops it. Service type is mediaProcessing (Android 15+) / dataSync (older).
 Play Console needs a foreground service declaration for these (App content > Foreground service permissions).
+
+## Free vs Pro
+
+| | Free | Pro |
+|---|---|---|
+| Videos | 3 a day | Unlimited |
+| Pro extras (lyrics, sound wave, slideshow, styles) | First 3 videos free, then 1 a week (counts toward the 3 a day) | Always |
+| Ads | Never | Never |
+
+- `lib/services/pro_trial.dart` the free Pro videos (3 to start, then weekly)
+- `lib/services/usage_limit.dart` the 3-a-day limit
+- `lib/config/edition.dart` the tester switch: Pro free for closed testers. Set false before production.
+- Preview builds ignore the tester switch so the free tier can be tested; the Pro screen there has a reset button.

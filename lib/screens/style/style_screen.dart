@@ -10,6 +10,7 @@ import '../../models/style/video_style.dart';
 import '../../models/style/wave_style.dart';
 import '../../models/video_draft.dart';
 import '../../services/pro_status.dart';
+import '../../services/pro_trial.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/style/choice_row.dart';
@@ -60,9 +61,9 @@ class _StyleScreenState extends State<StyleScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([d, ProStatus.instance]),
+      listenable: Listenable.merge([d, ProStatus.instance, ProTrial.instance]),
       builder: (context, _) {
-        final pro = ProStatus.instance.isPro;
+        final pro = ProStatus.instance.isPro || ProTrial.instance.available;
         final cover = d.cover;
         final size = _size;
         return Scaffold(

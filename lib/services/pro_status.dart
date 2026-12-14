@@ -23,7 +23,9 @@ class ProStatus extends ChangeNotifier {
   bool _preview = false;
 
   /// Testers get Pro free while kTesterEdition is on (see config/edition.dart).
-  bool get isPro => kTesterEdition || _paid || _preview;
+  /// Preview builds skip that, so the free tier can be tried there (use the
+  /// preview unlock button on the Pro screen to switch Pro on).
+  bool get isPro => (kTesterEdition && !kPreviewBuild) || _paid || _preview;
 
   /// Call once at app start, before billing checks with Google Play.
   Future<void> load() async {

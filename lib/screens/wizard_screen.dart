@@ -5,6 +5,7 @@ import '../models/video_draft.dart';
 import '../services/background_render.dart';
 import '../services/picker_service.dart';
 import '../services/pro_status.dart';
+import '../services/pro_trial.dart';
 import '../services/share_service.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
@@ -45,6 +46,10 @@ class _WizardScreenState extends State<WizardScreen> {
   final _maker = VideoMaker();
   final _draft = VideoDraft();
   final _pro = ProStatus.instance;
+  final _trial = ProTrial.instance;
+
+  /// Pro extras can be used: paid Pro, or a free Pro video is available.
+  bool get _unlocked => _pro.isPro || _trial.available;
 
   int _step = 0;
   bool _rendering = false;
@@ -123,6 +128,18 @@ class _WizardScreenState extends State<WizardScreen> {
       _showLimitReached();
       return;
     }
+    // Free user with Pro extras: spend a free Pro video, or ask what to do.
+    final wantsPro = _draft.toJob(isPro: true).usesPro;
+    var withPro = pro;
+    if (!pro && wantsPro) {
+      if (_trial.available) {
+        withPro = true;
+      } else {
+        final plain = await _askPlainOrPro();
+        if (plain != true) return; // went to Pro screen, or backed out
+      }
+    }
+    final job = _draft.toJob(isPro: withPro);
     setState(() {
       _rendering = true;
       _progress = 0;
@@ -135,7 +152,7 @@ class _WizardScreenState extends State<WizardScreen> {
     var ok = false, cancelled = false;
     try {
       final path = await _maker.make(
-        _draft.toJob(isPro: pro),
+        job,
         onProgress: (p, stage) {
           BackgroundRender.progress(p, stage);
           if (mounted) {
@@ -153,6 +170,7 @@ class _WizardScreenState extends State<WizardScreen> {
       ok = true;
       if (!pro) {
         await UsageLimit.recordVideo();
+        if (job.usesPro) await _trial.use();
         await _refreshRemaining();
       }
       _draft.setVideo(path);
@@ -191,6 +209,29 @@ class _WizardScreenState extends State<WizardScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
   }
+
+  /// No free Pro video left this week. Returns true = make it without the
+  /// extras, false/null = don't make it now (they may have opened Pro).
+  Future<bool?> _askPlainOrPro() => showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Free Pro video used'),
+          content: Text(
+            '${_trial.status}.\n\nMake this one as a normal picture video, or go Pro for lyrics, '
+            'styles and sound waves on every video.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Make it plain')),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx, false);
+                _openPaywall();
+              },
+              child: const Text('Go Pro'),
+            ),
+          ],
+        ),
+      );
 
   void _showLimitReached() {
     if (!mounted) return;
@@ -239,7 +280,7 @@ class _WizardScreenState extends State<WizardScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_draft, _pro]),
+      listenable: Listenable.merge([_draft, _pro, _trial]),
       builder: (context, _) {
         final header = _headers[_step];
         return PopScope(
@@ -289,7 +330,8 @@ class _WizardScreenState extends State<WizardScreen> {
         SongStep(audio: d.audio, titleController: d.title, onPick: _pickAudio, onCopyTitle: _copyTitle),
         CoverStep(image: d.cover, shape: d.shape, fit: d.fit, onPick: _pickCover, onShape: d.setShape, onFit: d.setFit),
         ExtrasStep(
-          isPro: _pro.isPro,
+          isPro: _unlocked,
+          trialNote: _pro.isPro ? null : _trial.status,
           waveform: d.waveform,
           onWaveform: d.setWaveform,
           onLocked: _openPaywall,
@@ -317,7 +359,7 @@ class _WizardScreenState extends State<WizardScreen> {
 
   Widget _slideshowTile() {
     final d = _draft;
-    final locked = !_pro.isPro;
+    final locked = !_unlocked;
     return ExtraTile(
       icon: Icons.collections_rounded,
       title: 'Photo slideshow',
@@ -346,7 +388,7 @@ class _WizardScreenState extends State<WizardScreen> {
 
   Widget _lyricsTile() {
     final n = _draft.lyrics.length;
-    final locked = !_pro.isPro;
+    final locked = !_unlocked;
     return ExtraTile(
       icon: Icons.lyrics_rounded,
       title: 'Lyric video',
@@ -368,12 +410,12 @@ class _WizardScreenState extends State<WizardScreen> {
     return ExtraTile(
       icon: Icons.palette_rounded,
       title: 'Style',
-      subtitle: !_pro.isPro
+      subtitle: !_unlocked
           ? '20 looks for your wave and lyrics · try them free'
           : usable
           ? '$name · tap to change'
           : '$name · styles your wave and lyrics',
-      locked: !_pro.isPro,
+      locked: !_unlocked,
       onTap: d.cover == null ? _needCover : () => StyleScreen.open(context, d),
       trailing: const Icon(Icons.chevron_right_rounded, color: Brand.muted),
     );
@@ -385,13 +427,14 @@ class _WizardScreenState extends State<WizardScreen> {
 
   /// e.g. "Sound wave · 12 lyric lines" for the publish summary.
   String? _extrasSummary() {
-    if (!_pro.isPro) return null;
+    if (!_unlocked) return null;
     final d = _draft;
     final parts = [
       if (d.waveform) 'Sound wave',
       if (d.images.length > 1) '${d.images.length} photos',
       if (d.lyrics.isNotEmpty) '${d.lyrics.length} lyric lines',
       if (d.waveform || d.lyrics.isNotEmpty) StylePreset.nameFor(d.style) ?? 'Custom style',
+      if (!_pro.isPro && d.toJob(isPro: true).usesPro) '🎁 uses 1 free Pro video',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/pro_status.dart';
+import '../../services/pro_trial.dart';
 import '../../services/usage_limit.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
@@ -111,6 +112,18 @@ class _PreviewUnlock extends StatelessWidget {
               label: on ? 'Turn Pro off' : 'Unlock Pro for testing',
               icon: on ? Icons.lock_rounded : Icons.lock_open_rounded,
               onPressed: () => ProStatus.instance.setPreviewPro(!on),
+            ),
+            TextButton(
+              onPressed: () async {
+                await ProTrial.instance.reset();
+                await UsageLimit.reset();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Free tier reset: 3 free Pro videos, 3 videos today.')),
+                  );
+                }
+              },
+              child: const Text('Reset free tier (start over as a new user)'),
             ),
           ],
         );

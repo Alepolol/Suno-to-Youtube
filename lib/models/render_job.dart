@@ -38,6 +38,9 @@ class RenderJob {
   bool get isSlideshow => imagePaths.length > 1;
   bool get hasLyrics => lyrics.isNotEmpty;
 
+  /// Uses any Pro extra (for free users this spends a free Pro video).
+  bool get usesPro => waveform || hasLyrics || isSlideshow;
+
   /// Darken the parts of the picture that have the wave or lyrics on top.
   bool get shadeBottom => waveform || (hasLyrics && style.position == TextPosition.bottom);
   bool get shadeTop => hasLyrics && style.position == TextPosition.top;
