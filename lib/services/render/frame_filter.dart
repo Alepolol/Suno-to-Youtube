@@ -7,16 +7,16 @@ import '../../models/frame_options.dart';
 /// [width]/[height] force an exact frame size. Used for slideshows in
 /// "Same as photo" mode, where every photo must match the first one's size.
 ///
-/// [shade] darkens the bottom of the picture so the waveform and lyrics
-/// stay readable on bright covers.
+/// [shade] darkens the parts of the picture where the waveform and lyrics
+/// sit, so they stay readable on bright covers.
 String buildFrameFilter(
   VideoShape shape,
   FitStyle fit, {
   int? width,
   int? height,
-  bool shade = false,
+  Shade shade = Shade.none,
 }) {
-  final finish = shade ? 'setsar=1,$_shadeBottom[v]' : 'setsar=1[v]';
+  final finish = shade.isNone ? 'setsar=1[v]' : 'setsar=1,${shadeFilter(shade)}[v]';
 
   final w = width ?? shape.width, h = height ?? shape.height;
   if (w == null || h == null) {
@@ -43,9 +43,25 @@ String buildFrameFilter(
   }
 }
 
-/// Fades the bottom 45% of the picture towards black (up to 65% darker
-/// at the very bottom). Works at any frame size because it uses H.
-const _shadeBottom = "format=rgb24,geq="
-    "r='r(X,Y)*(1-0.65*max(0,(Y-H*0.55)/(H*0.45)))':"
-    "g='g(X,Y)*(1-0.65*max(0,(Y-H*0.55)/(H*0.45)))':"
-    "b='b(X,Y)*(1-0.65*max(0,(Y-H*0.55)/(H*0.45)))'";
+/// Which parts of the picture get darkened.
+class Shade {
+  const Shade({this.top = false, this.middle = false, this.bottom = false});
+  static const none = Shade();
+  final bool top, middle, bottom;
+  bool get isNone => !top && !middle && !bottom;
+}
+
+/// Darkening recipe. Each area multiplies the brightness:
+/// - bottom: fades the bottom 45% towards black (up to 65% darker at the edge)
+/// - top: the same, mirrored
+/// - middle: a soft 40% dimming band across the centre
+/// Works at any frame size because it uses H.
+String shadeFilter(Shade s) {
+  final parts = <String>[
+    if (s.bottom) '(1-0.65*max(0,(Y-H*0.55)/(H*0.45)))',
+    if (s.top) '(1-0.65*max(0,(H*0.45-Y)/(H*0.45)))',
+    if (s.middle) '(1-0.4*max(0,1-abs(Y-H*0.5)/(H*0.25)))',
+  ];
+  final k = parts.join('*');
+  return "format=rgb24,geq=r='r(X,Y)*$k':g='g(X,Y)*$k':b='b(X,Y)*$k'";
+}

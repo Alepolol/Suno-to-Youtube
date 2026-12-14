@@ -1,92 +1,61 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart';
-
 import '../../models/lyric_line.dart';
+import '../../models/style/video_style.dart';
+import 'lyric_frame_painter.dart';
+import 'lyric_motion_plan.dart';
 import 'main_command.dart';
 
-/// Draws each lyric line onto a transparent strip (see [lyricBand]).
-/// FFmpeg then lays these pictures over the video at the right moments.
-///
-/// Drawing text here (instead of inside FFmpeg) means the lyrics use the
-/// app's own font and handle Malay and English the same way.
+/// Turns every lyric line into the small strip pictures FFmpeg plays in a
+/// row. Animated styles make several pictures per line (see planMotion).
 class LyricPainter {
   static Future<List<LyricOverlay>> paintAll(
     List<LyricLine> lines, {
+    required VideoStyle style,
     required int width,
     required int height,
     required String folder,
+    required int fps,
     bool aboveWaveform = false,
     void Function(int done, int total)? onLine,
   }) async {
+    final painter = LyricFramePainter(style: style, width: width, frameHeight: height, aboveWaveform: aboveWaveform);
     final out = <LyricOverlay>[];
     for (var i = 0; i < lines.length; i++) {
       onLine?.call(i + 1, lines.length);
       final line = lines[i];
       if (line.text.trim().isEmpty) continue;
-      final path = '$folder/lyric_$i.png';
-      final bytes = await _paint(line.text, width, height, lyricBand(height, aboveWaveform: aboveWaveform).height);
-      await File(path).writeAsBytes(bytes);
-      out.add(LyricOverlay(imagePath: path, start: line.start, end: line.end));
+      final plan = planMotion(style.motion, line.text, line.end - line.start, fps: fps);
+      for (var k = 0; k < plan.length; k++) {
+        final f = plan[k];
+        final path = '$folder/lyric_${i}_$k.png';
+        await _save(await painter.toImage(line.text, f.state), path);
+        out.add(LyricOverlay(imagePath: path, start: line.start + f.offset, end: line.start + f.offset + f.duration));
+      }
     }
     return out;
   }
 
-  /// A fully see-through picture for the gaps between lyric lines.
+  /// A fully see-through strip for the gaps between lyric lines.
   static Future<String> paintBlank({
+    required VideoStyle style,
     required int width,
     required int height,
     required String folder,
     bool aboveWaveform = false,
   }) async {
-    final band = lyricBand(height, aboveWaveform: aboveWaveform).height;
+    final band = lyricBand(height, aboveWaveform: aboveWaveform, position: style.position).height;
     final recorder = ui.PictureRecorder();
-    Canvas(recorder, Rect.fromLTWH(0, 0, width.toDouble(), band.toDouble()));
-    final image = await recorder.endRecording().toImage(width, band);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
+    ui.Canvas(recorder, ui.Rect.fromLTWH(0, 0, width.toDouble(), band.toDouble()));
     final path = '$folder/lyric_blank.png';
-    await File(path).writeAsBytes(data!.buffer.asUint8List());
+    await _save(await recorder.endRecording().toImage(width, band), path);
     return path;
   }
 
-  /// [h] is the full frame height (sets the font size); [band] is the
-  /// height of the strip actually drawn.
-  static Future<List<int>> _paint(String text, int w, int h, int band) async {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, w.toDouble(), band.toDouble()));
-
-    // Size the text to the frame: about 6% of the short side.
-    final fontSize = math.min(w, h) * 0.06;
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text.trim(),
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: fontSize,
-          fontWeight: FontWeight.w800,
-          height: 1.2,
-          shadows: const [
-            Shadow(color: Color(0xCC000000), blurRadius: 12, offset: Offset(0, 3)),
-          ],
-        ),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-      maxLines: 3,
-      ellipsis: '…',
-    )..layout(maxWidth: w * 0.86);
-
-    // Text sits on the bottom edge of the strip (the strip itself is placed
-    // above the waveform if there is one).
-    final offset = Offset((w - painter.width) / 2, band - h * lyricMargin - painter.height);
-    painter.paint(canvas, offset);
-
-    final image = await recorder.endRecording().toImage(w, band);
+  static Future<void> _save(ui.Image image, String path) async {
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
-    return data!.buffer.asUint8List();
+    await File(path).writeAsBytes(data!.buffer.asUint8List());
   }
 }

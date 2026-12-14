@@ -1,4 +1,7 @@
+import '../../models/style/text_position.dart';
+import '../../models/style/wave_style.dart';
 import '../../utils/file_names.dart';
+import 'wave_filter.dart';
 
 /// A lyric line already drawn as a transparent picture, with its timing.
 class LyricOverlay {
@@ -8,22 +11,32 @@ class LyricOverlay {
   final double end;
 }
 
+/// Space around the text inside the strip, as a share of frame height,
+/// so letter tails, glow and motion are never cut off.
+const lyricMargin = 0.025;
+
 /// The strip of the frame where lyrics sit: (top edge, strip height).
 /// Lyric pictures are only this strip, not the whole frame, so FFmpeg
 /// blends far fewer pixels per frame. Shared by the painter and the command
 /// so both always agree on where the strip is.
-/// Space under the text inside the strip, as a share of frame height.
-const lyricMargin = 0.025;
-
-({int top, int height}) lyricBand(int frameHeight, {required bool aboveWaveform}) {
-  // Text ends at 74% (88% without a wave); the strip runs a bit lower so
-  // letter tails and the shadow are never cut off.
-  final bottom = frameHeight * ((aboveWaveform ? 0.74 : 0.88) + lyricMargin);
+({int top, int height}) lyricBand(
+  int frameHeight, {
+  required bool aboveWaveform,
+  TextPosition position = TextPosition.bottom,
+}) {
   var h = (frameHeight * 0.26).round();
   if (h.isOdd) h += 1;
-  var top = (bottom - h).round();
-  if (top < 0) top = 0;
-  return (top: top, height: h);
+  final double top;
+  switch (position) {
+    case TextPosition.top:
+      top = frameHeight * 0.05;
+    case TextPosition.middle:
+      top = (frameHeight - h) / 2;
+    case TextPosition.bottom:
+      // Text ends at 74% (88% without a wave).
+      top = frameHeight * ((aboveWaveform ? 0.74 : 0.88) + lyricMargin) - h;
+  }
+  return (top: top.round().clamp(0, frameHeight - h), height: h);
 }
 
 /// Writes the lyric "playlist": which lyric picture shows when, with a
@@ -61,9 +74,13 @@ List<String> buildMainCommand({
   required int width,
   required int height,
   required String audioPath,
+  double audioStart = 0,
   required double? seconds,
   required int fps,
   required bool waveform,
+  WaveStyle waveStyle = WaveStyle.classic,
+  int waveStart = 0xFFFFFF,
+  int waveEnd = 0xFFFFFF,
   String? lyricPlaylistPath,
   int lyricTop = 0,
   required String outPath,
@@ -87,6 +104,7 @@ List<String> buildMainCommand({
     }
   }
   final audioIndex = n;
+  if (audioStart > 0) args.addAll(['-ss', audioStart.toStringAsFixed(3)]);
   args.addAll(['-i', audioPath]);
   // Lyrics as one playlist stream, right after the song.
   if (lyricPlaylistPath != null) {
@@ -112,8 +130,15 @@ List<String> buildMainCommand({
   if (waveform) {
     final waveH = (height * 0.18).round();
     final y = (height * 0.05).round();
-    f.add('[$audioIndex:a]aformat=channel_layouts=mono,'
-        'showwaves=s=${width}x$waveH:mode=cline:rate=$fps:scale=sqrt:draw=full:colors=0xFFFFFF[wave]');
+    f.add(buildWaveFilter(
+      style: waveStyle,
+      audio: '[$audioIndex:a]',
+      width: width,
+      height: waveH.isOdd ? waveH + 1 : waveH,
+      fps: fps,
+      startColor: waveStart,
+      endColor: waveEnd,
+    ));
     f.add('$current[wave]overlay=0:H-h-$y:shortest=1[w0]');
     current = '[w0]';
   }
