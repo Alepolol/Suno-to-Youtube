@@ -12,6 +12,7 @@ import '../widgets/photo_strip.dart';
 import '../widgets/extra_tile.dart';
 import '../widgets/step_header.dart';
 import '../widgets/wizard_bottom_bar.dart';
+import 'lyrics/lyrics_screen.dart';
 import 'pro/paywall_screen.dart';
 import 'steps/cover_step.dart';
 import 'steps/extras_step.dart';
@@ -283,7 +284,7 @@ class _WizardScreenState extends State<WizardScreen> {
           waveform: d.waveform,
           onWaveform: d.setWaveform,
           onLocked: _openPaywall,
-          extraTiles: [_slideshowTile()],
+          extraTiles: [_slideshowTile(), _lyricsTile()],
         ),
         PublishStep(
           title: d.cleanTitle,
@@ -323,6 +324,32 @@ class _WizardScreenState extends State<WizardScreen> {
               onAdd: _addPhoto,
               onRemove: d.removePhoto,
             ),
+    );
+  }
+
+  Future<void> _openLyrics() async {
+    final audio = _draft.audio;
+    if (audio == null) return;
+    final result = await LyricsScreen.open(
+      context,
+      audioPath: audio.path,
+      text: _draft.lyricsText,
+      synced: _draft.lyrics,
+    );
+    if (result != null) _draft.setLyrics(result.text, result.lines);
+  }
+
+  Widget _lyricsTile() {
+    final n = _draft.lyrics.length;
+    final locked = !_pro.isPro;
+    return ExtraTile(
+      icon: Icons.lyrics_rounded,
+      title: 'Lyric video',
+      subtitle: n > 0 ? '$n lines synced · tap to edit' : 'Paste lyrics and tap along to time them',
+      locked: locked,
+      onTap: locked ? _openPaywall : _openLyrics,
+      trailing: Icon(n > 0 ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
+          color: n > 0 ? Brand.sunoOrange : Brand.muted),
     );
   }
 
