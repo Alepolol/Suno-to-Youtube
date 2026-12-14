@@ -15,7 +15,6 @@ class RenderJob {
     this.waveform = false,
     this.lyrics = const [],
     this.style = const VideoStyle(),
-    this.previewStart,
   });
 
   final String audioPath;
@@ -35,14 +34,6 @@ class RenderJob {
 
   /// Fonts, colours, wave style and lyric motion (Pro).
   final VideoStyle style;
-
-  /// Set for a short preview clip: where in the song it starts (seconds).
-  final double? previewStart;
-
-  /// Length of a preview clip.
-  static const previewSeconds = 10.0;
-
-  bool get isPreview => previewStart != null;
 
   bool get isSlideshow => imagePaths.length > 1;
   bool get hasLyrics => lyrics.isNotEmpty;

@@ -205,7 +205,7 @@ class _Progress extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Keep the app open. Videos with lyrics or a sound wave can take a few minutes.',
+          'You can use other apps. We\'ll show the progress in your notifications and tell you when it\'s ready. Just don\'t swipe the app closed.',
           textAlign: TextAlign.center,
           style: TextStyle(color: Brand.muted, fontSize: 12),
         ),

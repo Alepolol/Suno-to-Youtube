@@ -61,6 +61,13 @@ is ever distributed publicly, its source code must be released under the GPL too
 - `lib/services/render/lyric_frame_painter.dart` draws one lyric picture; used by BOTH the video and the live preview
 - `lib/services/render/wave_filter.dart` the 6 wave looks in FFmpeg, coloured through one shared step
 - `lib/widgets/style/` live preview, preset cards, option rows
-- `lib/screens/style/` the Style screen and the 10-second preview clip
+- `lib/screens/style/` the Style screen (preview pinned on top, options scroll below)
 
-Free users can try and preview every style; they only go into the video with Pro.
+Free users can try every style in the preview; they only go into the video with Pro.
+
+## Rendering in the background
+
+`lib/services/background_render.dart` runs an Android foreground service while a video is made:
+a progress notification, then "Your video is ready, tap to publish". Users can switch apps; swiping
+the app closed still stops it. Service type is mediaProcessing (Android 15+) / dataSync (older).
+Play Console needs a foreground service declaration for these (App content > Foreground service permissions).

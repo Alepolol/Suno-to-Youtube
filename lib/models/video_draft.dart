@@ -131,8 +131,7 @@ class VideoDraft extends ChangeNotifier {
   }
 
   /// The recipe for the video maker. Pro extras only apply if [isPro].
-  /// [previewStart] makes a 10-second preview clip instead of the full video.
-  RenderJob toJob({required bool isPro, double? previewStart}) => RenderJob(
+  RenderJob toJob({required bool isPro}) => RenderJob(
         audioPath: audio!.path,
         imagePaths: isPro ? images.map((e) => e.path).toList() : [images.first.path],
         title: cleanTitle,
@@ -141,14 +140,7 @@ class VideoDraft extends ChangeNotifier {
         waveform: isPro && waveform,
         lyrics: isPro ? lyrics : const [],
         style: isPro ? style : const VideoStyle(),
-        previewStart: previewStart,
       );
-
-  /// A good spot for a preview: just before the first lyric, else 30s in.
-  double get previewStartGuess {
-    if (lyrics.isNotEmpty) return (lyrics.first.start - 0.5).clamp(0, double.infinity);
-    return 30;
-  }
 
   @override
   void dispose() {

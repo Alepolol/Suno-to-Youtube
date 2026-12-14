@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-import '../models/lyric_line.dart';
 import '../models/render_job.dart';
 import '../utils/file_names.dart';
 import 'render/ffmpeg_runner.dart';
@@ -23,16 +22,17 @@ class VideoMaker {
   /// Builds the video and returns where it was saved.
   /// [onProgress] gets a number from 0.0 to 1.0 and a short description
   /// of what's happening ("Drawing lyrics 12/61"), so it never looks frozen.
-  Future<String> make(RenderJob job, {required void Function(double, String) onProgress}) async {
+  /// [onNeedsApp] is called if the phone won't draw lyrics in the background
+  /// and the user needs to open the app for a moment.
+  Future<String> make(
+    RenderJob job, {
+    required void Function(double, String) onProgress,
+    void Function()? onNeedsApp,
+  }) async {
     _runner = FfmpegRunner();
     final work = await _workFolder();
-    final songSeconds = await FfmpegRunner.durationSeconds(job.audioPath);
-    // A preview is a 10-second slice; lyric times shift to match it.
-    final start = job.previewStart ?? 0;
-    final seconds = job.isPreview
-        ? (songSeconds == null ? RenderJob.previewSeconds : (songSeconds - start).clamp(1.0, RenderJob.previewSeconds))
-        : songSeconds;
-    final lyrics = job.isPreview ? _sliceLyrics(job.lyrics, start, seconds!) : job.lyrics;
+    final seconds = await FfmpegRunner.durationSeconds(job.audioPath);
+    final lyrics = job.lyrics;
 
     // Step 1: frame every picture. Counts as the first 5% of progress.
     onProgress(0, 'Preparing your picture');
@@ -66,6 +66,7 @@ class VideoMaker {
         lyrics,
         style: job.style,
         fps: job.fps,
+        onNeedsApp: onNeedsApp,
         width: w!,
         height: h!,
         folder: work,
@@ -81,15 +82,14 @@ class VideoMaker {
     }
 
     // Step 3: the main video. Counts as the remaining 90%.
-    final stage = job.isPreview ? 'Making your preview' : 'Making your video';
+    const stage = 'Making your video';
     onProgress(0.1, stage);
-    final outPath = job.isPreview ? '$work/preview.mp4' : await _outputPath(job.title);
+    final outPath = await _outputPath(job.title);
     final args = buildMainCommand(
       framedImages: framed,
       width: w!,
       height: h!,
       audioPath: job.audioPath,
-      audioStart: start,
       seconds: seconds,
       fps: job.fps,
       waveform: job.waveform,
@@ -107,18 +107,6 @@ class VideoMaker {
     return outPath;
   }
 
-  /// Lyric lines that fall inside a preview slice, with times moved so the
-  /// slice starts at 0.
-  static List<LyricLine> _sliceLyrics(List<LyricLine> all, double start, double length) => [
-        for (final l in all)
-          if (l.end > start && l.start < start + length)
-            LyricLine(
-              text: l.text,
-              start: (l.start - start).clamp(0.0, length),
-              end: (l.end - start).clamp(0.0, length),
-            ),
-      ];
-
   /// Stops a render that's in progress.
   Future<void> cancel() => _runner.cancel();
 
@@ -127,7 +115,6 @@ class VideoMaker {
     final tmp = await getTemporaryDirectory();
     final dir = Directory('${tmp.path}/render');
     if (await dir.exists()) await dir.delete(recursive: true);
-    // (also clears the last preview clip)
     await dir.create(recursive: true);
     return dir.path;
   }

@@ -1,0 +1,93 @@
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+
+import 'app_foreground.dart';
+
+/// Lets the video keep rendering while you use other apps.
+///
+/// Android freezes or kills apps that work in the background unless they
+/// run a "foreground service": an ongoing notification that tells you
+/// something is happening. That's what this is. It shows the progress,
+/// and when the video is done it changes to "ready, tap to publish".
+///
+/// Swiping the app closed from recent apps still stops the render.
+class BackgroundRender {
+  static const _id = 801;
+  static int _lastPercent = -1;
+  static String _lastStage = '';
+
+  /// Call once at app start.
+  static void init() {
+    FlutterForegroundTask.init(
+      androidNotificationOptions: AndroidNotificationOptions(
+        channelId: 'video_render',
+        channelName: 'Making videos',
+        channelDescription: 'Shows progress while your video is being made',
+        onlyAlertOnce: true,
+      ),
+      iosNotificationOptions: const IOSNotificationOptions(),
+      foregroundTaskOptions: ForegroundTaskOptions(
+        eventAction: ForegroundTaskEventAction.nothing(),
+        allowWakeLock: true, // keep the CPU awake while the screen is off
+        stopWithTask: true,
+      ),
+    );
+  }
+
+  /// Starts the notification. Asks for notification permission the first
+  /// time (Android 13+). If refused, rendering still works; you just won't
+  /// see the progress notification.
+  static Future<void> start() async {
+    _lastPercent = -1;
+    _lastStage = '';
+    try {
+      if (await FlutterForegroundTask.checkNotificationPermission() != NotificationPermission.granted) {
+        await FlutterForegroundTask.requestNotificationPermission();
+      }
+      if (await FlutterForegroundTask.isRunningService) await FlutterForegroundTask.stopService();
+      await FlutterForegroundTask.startService(
+        serviceId: _id,
+        serviceTypes: const [ForegroundServiceTypes.mediaProcessing, ForegroundServiceTypes.dataSync],
+        notificationTitle: 'Making your video',
+        notificationText: 'Starting...',
+        notificationIcon: const NotificationIcon(metaDataName: 'com.optimist.sunotoyoutube.render_icon'),
+      );
+    } catch (_) {
+      // Never let the notification stop the video from being made.
+    }
+  }
+
+  /// Updates the notification, at most once per whole percent.
+  static void progress(double fraction, String stage) {
+    final pct = (fraction * 100).floor();
+    if (pct == _lastPercent && stage == _lastStage) return;
+    _lastPercent = pct;
+    _lastStage = stage;
+    FlutterForegroundTask.updateService(notificationTitle: 'Making your video · $pct%', notificationText: stage)
+        .ignore();
+  }
+
+  /// Tells the user how it ended. If they're in another app, the
+  /// notification stays (tap it to come back) until the app is opened.
+  static Future<void> finish({required bool ok, bool cancelled = false}) async {
+    if (cancelled || AppForeground.isOnScreen) {
+      await _stop();
+      return;
+    }
+    await FlutterForegroundTask.updateService(
+      notificationTitle: ok ? 'Your video is ready 🎉' : 'Your video could not be made',
+      notificationText: ok ? 'Tap to publish it to YouTube' : 'Tap to open the app and try again',
+    );
+    await AppForeground.waitUntilOnScreen();
+    await _stop();
+  }
+
+  /// Shows a message in the notification (e.g. "open the app to continue").
+  static void say(String title, String text) =>
+      FlutterForegroundTask.updateService(notificationTitle: title, notificationText: text).ignore();
+
+  static Future<void> _stop() async {
+    try {
+      if (await FlutterForegroundTask.isRunningService) await FlutterForegroundTask.stopService();
+    } catch (_) {}
+  }
+}

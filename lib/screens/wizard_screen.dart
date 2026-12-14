@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../models/video_draft.dart';
+import '../services/background_render.dart';
 import '../services/picker_service.dart';
 import '../services/pro_status.dart';
 import '../services/share_service.dart';
@@ -124,13 +124,15 @@ class _WizardScreenState extends State<WizardScreen> {
       _stage = 'Starting';
     });
     _draft.setVideo(null);
-    // Keep the screen on: Android slows down or pauses apps when the
-    // screen sleeps, which made long renders look stuck.
-    await WakelockPlus.enable();
+    // Ongoing notification so Android keeps the render going while the
+    // user is in other apps (see BackgroundRender).
+    await BackgroundRender.start();
+    var ok = false, cancelled = false;
     try {
       final path = await _maker.make(
         _draft.toJob(isPro: pro),
         onProgress: (p, stage) {
+          BackgroundRender.progress(p, stage);
           if (mounted) {
             setState(() {
               _progress = p;
@@ -138,20 +140,28 @@ class _WizardScreenState extends State<WizardScreen> {
             });
           }
         },
+        onNeedsApp: () => BackgroundRender.say(
+          'Open the app to continue',
+          'Your phone paused drawing the lyrics. Open the app and it carries on.',
+        ),
       );
+      ok = true;
       if (!pro) {
         await UsageLimit.recordVideo();
         await _refreshRemaining();
       }
       _draft.setVideo(path);
     } on VideoCancelled {
+      cancelled = true;
       _toast('Cancelled.');
     } on VideoFailed catch (e) {
       _showError(e.details);
     } catch (e) {
       _showError('$e');
     } finally {
-      await WakelockPlus.disable();
+      // Not awaited: if the user is in another app, this waits for them
+      // to come back before clearing the notification.
+      BackgroundRender.finish(ok: ok, cancelled: cancelled).ignore();
       if (mounted) setState(() => _rendering = false);
     }
   }

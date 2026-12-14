@@ -17,10 +17,9 @@ import '../../widgets/style/frame_size.dart';
 import '../../widgets/style/preset_card.dart';
 import '../../widgets/style/style_preview.dart';
 import '../pro/paywall_screen.dart';
-import 'preview_clip_sheet.dart';
 
 /// Pick a preset or mix your own look, with a live preview on top.
-/// Free users can try everything (and preview it); using it needs Pro.
+/// Free users can try everything in the preview; using it needs Pro.
 class StyleScreen extends StatefulWidget {
   const StyleScreen({super.key, required this.draft});
   final VideoDraft draft;
@@ -70,60 +69,62 @@ class _StyleScreenState extends State<StyleScreen> {
           appBar: AppBar(title: const Text('Style')),
           body: cover == null || size == null
               ? const Center(child: Text('Pick a cover first.'))
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              : Column(
                   children: [
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 320),
-                        child: StylePreview(
-                          imagePath: cover.path,
-                          frameSize: size,
-                          fit: d.fit,
-                          style: d.style,
-                          waveform: d.waveform,
-                          lyric: _lyric,
-                        ),
+                    // The preview stays put; only the options below scroll,
+                    // so every change shows up right away.
+                    Container(
+                      height: MediaQuery.sizeOf(context).height * 0.36,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      alignment: Alignment.center,
+                      child: StylePreview(
+                        imagePath: cover.path,
+                        frameSize: size,
+                        fit: d.fit,
+                        style: d.style,
+                        waveform: d.waveform,
+                        lyric: _lyric,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Live preview. The sound wave here is a stand-in; your video uses your song.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Brand.muted, fontSize: 11),
-                    ),
-                    if (!pro) _proBanner(),
-                    const SizedBox(height: 16),
-                    const Text('Presets', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      height: 156,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: StylePreset.all.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 10),
-                        itemBuilder: (context, i) {
-                          final p = StylePreset.all[i];
-                          return PresetCard(
-                            preset: p,
-                            selected: p.style == d.style,
-                            imagePath: cover.path,
-                            frameSize: size,
-                            fit: d.fit,
-                            waveform: d.waveform,
-                            lyric: _lyric,
-                            onTap: () => _set(p.style),
-                          );
-                        },
+                    const Divider(height: 1, color: Brand.cardBorder),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                        children: [
+                          if (!pro) _proBanner(),
+                          const Text('Presets', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 156,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: StylePreset.all.length,
+                              separatorBuilder: (_, _) => const SizedBox(width: 10),
+                              itemBuilder: (context, i) {
+                                final p = StylePreset.all[i];
+                                return PresetCard(
+                                  preset: p,
+                                  selected: p.style == d.style,
+                                  imagePath: cover.path,
+                                  frameSize: size,
+                                  fit: d.fit,
+                                  waveform: d.waveform,
+                                  lyric: _lyric,
+                                  onTap: () => _set(p.style),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            'Customise · ${VideoStyle.combinations} looks',
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                          ),
+                          const SizedBox(height: 10),
+                          ..._customise(),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    Text(
-                      'Customise · ${VideoStyle.combinations} looks',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                    ),
-                    const SizedBox(height: 10),
-                    ..._customise(),
                   ],
                 ),
           bottomNavigationBar: cover == null
@@ -131,28 +132,9 @@ class _StyleScreenState extends State<StyleScreen> {
               : SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: d.audio == null
-                                ? null
-                                : () => PreviewClipSheet.open(
-                                    context,
-                                    d.toJob(isPro: true, previewStart: d.previewStartGuess),
-                                  ),
-                            icon: const Icon(Icons.play_circle_outline_rounded),
-                            label: const Text('Preview 10s'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: GradientButton(
-                            label: pro ? 'Use this style' : 'Unlock styles',
-                            onPressed: pro ? () => Navigator.pop(context) : () => PaywallScreen.open(context),
-                          ),
-                        ),
-                      ],
+                    child: GradientButton(
+                      label: pro ? 'Use this style' : 'Unlock styles with Pro',
+                      onPressed: pro ? () => Navigator.pop(context) : () => PaywallScreen.open(context),
                     ),
                   ),
                 ),
@@ -166,7 +148,7 @@ class _StyleScreenState extends State<StyleScreen> {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(color: Brand.card, borderRadius: BorderRadius.circular(14)),
     child: const Text(
-      'Try any style and preview it with your song. Styles go into your video with Pro.',
+      'Try any style here for free. Styles go into your video with Pro.',
       textAlign: TextAlign.center,
       style: TextStyle(fontSize: 13),
     ),
