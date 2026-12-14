@@ -5,6 +5,7 @@ import '../services/picker_service.dart';
 import '../utils/file_names.dart';
 import 'frame_options.dart';
 import 'lyric_line.dart';
+import '../services/lyrics/embedded_lyrics.dart';
 import 'render_job.dart';
 import 'style/video_style.dart';
 
@@ -68,8 +69,18 @@ class VideoDraft extends ChangeNotifier {
   void setAudio(PickedFile file) {
     audio = file;
     title.text = titleFromFileName(file.name);
-    // New song = old lyric timings no longer fit.
+    // New song = old lyrics and timings no longer fit.
     lyrics = const [];
+    lyricsText = '';
+    embedded = null;
+    _changed();
+  }
+
+  /// Lyrics found inside the song file (Suno puts them there), if any.
+  EmbeddedLyrics? embedded;
+
+  void setEmbedded(EmbeddedLyrics? e) {
+    embedded = e;
     _changed();
   }
 
@@ -147,6 +158,7 @@ class VideoDraft extends ChangeNotifier {
     waveform = false;
     lyrics = const [];
     lyricsText = '';
+    embedded = null;
     videoPath = null;
     notifyListeners();
   }

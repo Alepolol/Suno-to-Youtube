@@ -91,3 +91,9 @@ Play Console needs a foreground service declaration for these (App content > For
 - Karaoke now follows the real word timing; new "Word by word" animation (Kinetic presets) with emphasised key words.
 - Moving picture: gentle breathing zoom (re-scale + crop per frame; zoompan was 3x slower).
 - Title card: song name + artist (split from the video title) fade in for the first 4 seconds.
+
+## Lyrics from the Suno file + background AI sync
+
+- `services/lyrics/embedded_lyrics.dart` reads lyrics Suno puts inside the song: the text (tag "lyrics"/"lyrics-eng", .mp3 and new .m4a) and line timings (subtitle track, new .m4a). Lyrics screen fills itself in; "Use Suno's timing" syncs instantly.
+- `services/lyrics/lyrics_sync_job.dart` runs the AI in the background with a progress notification; the Lyric video tile shows progress and the timings drop in when done.
+- The AI gets audio only (no tags/subtitles) and says plainly if it heard almost nothing, instead of guessing every line.

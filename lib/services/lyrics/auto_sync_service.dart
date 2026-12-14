@@ -66,7 +66,10 @@ class AutoSyncService {
     final tmp = await getTemporaryDirectory();
     final wav = File('${tmp.path}/autosync.wav');
     await FfmpegRunner().run([
-      '-y', '-i', audioPath, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav.path,
+      // Audio only, no tags or embedded lyrics/subtitles, so the AI gets a
+      // plain clean recording whatever the song file carries.
+      '-y', '-i', audioPath, '-map', '0:a:0', '-vn', '-sn', '-dn', '-map_metadata', '-1',
+      '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav.path,
     ]);
     final pcm = await WhisperAudio.readWav(wav);
     _checkCancel();
@@ -104,6 +107,16 @@ class AutoSyncService {
       if (await wav.exists()) await wav.delete();
     }
     _checkCancel();
+
+    // If the AI heard almost nothing, say so plainly (and show what it did
+    // hear) instead of returning 53 wild guesses.
+    if (heard.length < 15) {
+      final sample = heard.take(6).map((h) => h.text.trim()).join(' ');
+      throw AutoSyncFailed(
+        'The AI only heard ${heard.length} words in this song'
+        '${sample.isEmpty ? '' : ' ("$sample")'}. Try "Sync by tapping" instead.',
+      );
+    }
 
     // 4. Match
     onProgress(AutoSyncStage.matching, null);
