@@ -47,10 +47,18 @@ class FfmpegRunner {
   }
 
   /// Stops whatever is running and refuses to start anything new.
+  /// Cancels every FFmpeg job, not just the last one, so nothing is left
+  /// running in the background after Cancel.
   Future<void> cancel() async {
     _cancelled = true;
     final id = _sessionId;
     if (id != null) await FFmpegKit.cancel(id);
+    await FFmpegKit.cancel();
+  }
+
+  /// Throws if Cancel was pressed (for steps that aren't FFmpeg jobs).
+  void checkCancelled() {
+    if (_cancelled) throw const VideoCancelled();
   }
 
   /// Length of a song in seconds, or null if it can't be read.

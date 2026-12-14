@@ -20,13 +20,15 @@ class VideoMaker {
   FfmpegRunner _runner = FfmpegRunner();
 
   /// Builds the video and returns where it was saved.
-  /// [onProgress] gets a number from 0.0 to 1.0 while it works.
-  Future<String> make(RenderJob job, {required void Function(double) onProgress}) async {
+  /// [onProgress] gets a number from 0.0 to 1.0 and a short description
+  /// of what's happening ("Drawing lyrics 12/61"), so it never looks frozen.
+  Future<String> make(RenderJob job, {required void Function(double, String) onProgress}) async {
     _runner = FfmpegRunner();
     final work = await _workFolder();
     final seconds = await FfmpegRunner.durationSeconds(job.audioPath);
 
-    // Step 1: frame every picture. Counts as the first 10% of progress.
+    // Step 1: frame every picture. Counts as the first 5% of progress.
+    onProgress(0, 'Preparing your picture');
     final framed = <String>[];
     int? w, h;
     for (var i = 0; i < job.imagePaths.length; i++) {
@@ -46,16 +48,30 @@ class VideoMaker {
         if (size == null) throw const VideoFailed('Could not read the framed picture size.');
         (w, h) = size;
       }
-      onProgress(0.1 * (i + 1) / job.imagePaths.length);
+      onProgress(0.05 * (i + 1) / job.imagePaths.length,
+          job.isSlideshow ? 'Preparing photo ${i + 1} of ${job.imagePaths.length}' : 'Preparing your picture');
     }
 
-    // Step 2: draw lyric lines.
-    final overlays = job.hasLyrics
-        ? await LyricPainter.paintAll(job.lyrics,
-            width: w!, height: h!, folder: work, aboveWaveform: job.waveform)
-        : const <LyricOverlay>[];
+    // Step 2: draw lyric lines (5% to 10%) and list when each one shows.
+    String? playlist;
+    if (job.hasLyrics) {
+      final overlays = await LyricPainter.paintAll(
+        job.lyrics,
+        width: w!,
+        height: h!,
+        folder: work,
+        aboveWaveform: job.waveform,
+        onLine: (done, total) => onProgress(0.05 + 0.05 * done / total, 'Drawing lyrics $done of $total'),
+      );
+      _runner.checkCancelled();
+      final blank = await LyricPainter.paintBlank(width: w, height: h, folder: work, aboveWaveform: job.waveform);
+      playlist = '$work/lyrics.txt';
+      await File(playlist).writeAsString(
+          buildLyricPlaylist(overlays, blankPath: blank, songSeconds: seconds ?? overlays.last.end + 5));
+    }
 
     // Step 3: the main video. Counts as the remaining 90%.
+    onProgress(0.1, 'Making your video');
     final outPath = await _outputPath(job.title);
     final args = buildMainCommand(
       framedImages: framed,
@@ -65,12 +81,13 @@ class VideoMaker {
       seconds: seconds,
       fps: job.fps,
       waveform: job.waveform,
-      lyrics: overlays,
+      lyricPlaylistPath: playlist,
+      lyricTop: lyricBand(h, aboveWaveform: job.waveform).top,
       outPath: outPath,
     );
     await _runner.run(args, onTimeMs: (ms) {
       if (seconds == null || seconds <= 0) return;
-      onProgress((0.1 + 0.9 * ms / (seconds * 1000)).clamp(0.0, 1.0));
+      onProgress((0.1 + 0.9 * ms / (seconds * 1000)).clamp(0.0, 1.0), 'Making your video');
     });
     return outPath;
   }

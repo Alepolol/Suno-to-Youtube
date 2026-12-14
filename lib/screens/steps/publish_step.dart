@@ -18,6 +18,7 @@ class PublishStep extends StatelessWidget {
     required this.fit,
     required this.rendering,
     required this.progress,
+    this.stage = '',
     required this.videoReady,
     required this.onRender,
     required this.onCancel,
@@ -33,6 +34,9 @@ class PublishStep extends StatelessWidget {
   final FitStyle fit;
   final bool rendering;
   final double progress;
+
+  /// What's happening right now, e.g. "Drawing lyrics 12 of 61".
+  final String stage;
   final bool videoReady;
   final VoidCallback onRender;
   final VoidCallback onCancel;
@@ -53,7 +57,7 @@ class PublishStep extends StatelessWidget {
         _Summary(title: title, imagePath: imagePath, shape: shape, fit: fit, extras: extrasSummary),
         const SizedBox(height: 28),
         if (rendering)
-          _Progress(progress: progress, onCancel: onCancel)
+          _Progress(progress: progress, stage: stage, onCancel: onCancel)
         else if (videoReady) ...[
           const Row(
             children: [
@@ -165,8 +169,9 @@ class _Summary extends StatelessWidget {
 }
 
 class _Progress extends StatelessWidget {
-  const _Progress({required this.progress, required this.onCancel});
+  const _Progress({required this.progress, required this.stage, required this.onCancel});
   final double progress;
+  final String stage;
   final VoidCallback onCancel;
 
   @override
@@ -194,8 +199,15 @@ class _Progress extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Making your video... ${(progress * 100).round()}%',
+          '${stage.isEmpty ? 'Making your video' : stage}... ${(progress * 100).round()}%',
+          textAlign: TextAlign.center,
           style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Keep the app open. Videos with lyrics or a sound wave can take a few minutes.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Brand.muted, fontSize: 12),
         ),
         TextButton(onPressed: onCancel, child: const Text('Cancel')),
       ],

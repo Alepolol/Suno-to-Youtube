@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../models/video_draft.dart';
 import '../services/picker_service.dart';
@@ -45,6 +46,7 @@ class _WizardScreenState extends State<WizardScreen> {
   int _step = 0;
   bool _rendering = false;
   double _progress = 0;
+  String _stage = '';
 
   /// Free videos left today. Null until loaded from the phone.
   int? _remaining;
@@ -116,13 +118,22 @@ class _WizardScreenState extends State<WizardScreen> {
     setState(() {
       _rendering = true;
       _progress = 0;
+      _stage = 'Starting';
     });
     _draft.setVideo(null);
+    // Keep the screen on: Android slows down or pauses apps when the
+    // screen sleeps, which made long renders look stuck.
+    await WakelockPlus.enable();
     try {
       final path = await _maker.make(
         _draft.toJob(isPro: pro),
-        onProgress: (p) {
-          if (mounted) setState(() => _progress = p);
+        onProgress: (p, stage) {
+          if (mounted) {
+            setState(() {
+              _progress = p;
+              _stage = stage;
+            });
+          }
         },
       );
       if (!pro) {
@@ -137,6 +148,7 @@ class _WizardScreenState extends State<WizardScreen> {
     } catch (e) {
       _showError('$e');
     } finally {
+      await WakelockPlus.disable();
       if (mounted) setState(() => _rendering = false);
     }
   }
@@ -293,6 +305,7 @@ class _WizardScreenState extends State<WizardScreen> {
           fit: d.fit,
           rendering: _rendering,
           progress: _progress,
+          stage: _stage,
           videoReady: d.videoPath != null,
           onRender: _render,
           onCancel: _maker.cancel,

@@ -8,6 +8,49 @@ class LyricOverlay {
   final double end;
 }
 
+/// The strip of the frame where lyrics sit: (top edge, strip height).
+/// Lyric pictures are only this strip, not the whole frame, so FFmpeg
+/// blends far fewer pixels per frame. Shared by the painter and the command
+/// so both always agree on where the strip is.
+/// Space under the text inside the strip, as a share of frame height.
+const lyricMargin = 0.025;
+
+({int top, int height}) lyricBand(int frameHeight, {required bool aboveWaveform}) {
+  // Text ends at 74% (88% without a wave); the strip runs a bit lower so
+  // letter tails and the shadow are never cut off.
+  final bottom = frameHeight * ((aboveWaveform ? 0.74 : 0.88) + lyricMargin);
+  var h = (frameHeight * 0.26).round();
+  if (h.isOdd) h += 1;
+  var top = (bottom - h).round();
+  if (top < 0) top = 0;
+  return (top: top, height: h);
+}
+
+/// Writes the lyric "playlist": which lyric picture shows when, with a
+/// blank (see-through) picture in the gaps. FFmpeg plays it as ONE layer,
+/// which is much lighter than stacking every line as its own layer.
+String buildLyricPlaylist(List<LyricOverlay> lyrics, {required String blankPath, required double songSeconds}) {
+  final b = StringBuffer();
+  var t = 0.0;
+  void add(String path, double secs) {
+    if (secs < 0.01) return;
+    b
+      ..writeln("file '${path.replaceAll("'", "'\\''")}'")
+      ..writeln('duration ${secs.toStringAsFixed(3)}');
+  }
+
+  for (final l in lyrics) {
+    if (l.start > t) add(blankPath, l.start - t);
+    final start = l.start < t ? t : l.start;
+    add(l.imagePath, l.end - start);
+    if (l.end > t) t = l.end;
+  }
+  add(blankPath, (songSeconds - t).clamp(0.1, double.infinity));
+  // The last entry is listed twice so its duration is respected.
+  b.writeln("file '${blankPath.replaceAll("'", "'\\''")}'");
+  return b.toString();
+}
+
 /// Builds the FFmpeg command for step 2 of the render: takes the
 /// already-framed picture(s) and the song, adds the waveform and lyrics,
 /// and writes the final MP4.
@@ -21,7 +64,8 @@ List<String> buildMainCommand({
   required double? seconds,
   required int fps,
   required bool waveform,
-  required List<LyricOverlay> lyrics,
+  String? lyricPlaylistPath,
+  int lyricTop = 0,
   required String outPath,
   double crossfade = 1.0,
 }) {
@@ -44,9 +88,9 @@ List<String> buildMainCommand({
   }
   final audioIndex = n;
   args.addAll(['-i', audioPath]);
-  // Lyric pictures after the song (single still images).
-  for (final l in lyrics) {
-    args.addAll(['-i', l.imagePath]);
+  // Lyrics as one playlist stream, right after the song.
+  if (lyricPlaylistPath != null) {
+    args.addAll(['-f', 'concat', '-safe', '0', '-i', lyricPlaylistPath]);
   }
 
   // --- Filter recipe -------------------------------------------------------
@@ -74,13 +118,10 @@ List<String> buildMainCommand({
     current = '[w0]';
   }
 
-  for (var i = 0; i < lyrics.length; i++) {
-    final l = lyrics[i];
-    final input = audioIndex + 1 + i;
-    final out = '[l$i]';
-    f.add("$current[$input:v]overlay=0:0:"
-        "enable='between(t,${l.start.toStringAsFixed(2)},${l.end.toStringAsFixed(2)})'$out");
-    current = out;
+  if (lyricPlaylistPath != null) {
+    f.add('[${audioIndex + 1}:v]fps=$fps,format=rgba[ly]');
+    f.add('$current[ly]overlay=0:$lyricTop:eof_action=pass[l0]');
+    current = '[l0]';
   }
 
   f.add('${current}format=yuv420p[v]');

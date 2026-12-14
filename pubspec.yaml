@@ -44,6 +44,7 @@ dependencies:
   in_app_purchase: ^3.3.2
   in_app_purchase_android: ^0.5.5
   whisper_cpp_flutter_plus: ^0.5.1
+  wakelock_plus: ^1.8.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -36,7 +36,7 @@ class RenderJob {
 
   /// Pictures per second. A still image only needs 2; moving things need more.
   int get fps {
-    if (waveform) return 24; // smooth wave
+    if (waveform) return 20; // smooth enough, 17% fewer frames than 24
     if (isSlideshow) return 12; // smooth crossfades
     if (hasLyrics) return 10; // lyrics appear within 0.1s of the beat
     return 2;
