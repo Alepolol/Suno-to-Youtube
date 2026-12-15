@@ -91,17 +91,33 @@ List<String> buildMainCommand({
   String? titleCardPath,
   required String outPath,
   double crossfade = 1.0,
+  String? backgroundVideo,
+  String? videoFrameFilter,
+  String? shadeMaskPath,
+  bool backgroundIsPlaylist = false,
 }) {
   final args = <String>['-y'];
-  final n = framedImages.length;
+  // A background video (Pro) takes the place of the picture(s).
+  final video = backgroundVideo != null;
+  final n = video ? 1 : framedImages.length;
   final total = seconds ?? 0;
 
   // --- Inputs ------------------------------------------------------------
   // Pictures first (inputs 0..n-1). Each is read and decoded ONCE, then
   // repeated in memory (see [_still]). Letting FFmpeg loop the file instead
   // re-decodes the PNG for every frame, which made renders ~3x slower.
-  for (final img in framedImages) {
-    args.addAll(['-i', img]);
+  if (video) {
+    // Loops forever if shorter than the song; the video length (-t /
+    // -shortest) ends it. Its own sound is ignored (only the song is used).
+    // Several clips: [backgroundVideo] is a list of prepared clips, already
+    // repeated to cover the whole song.
+    args.addAll(backgroundIsPlaylist
+        ? ['-f', 'concat', '-safe', '0', '-i', backgroundVideo]
+        : ['-stream_loop', '-1', '-i', backgroundVideo]);
+  } else {
+    for (final img in framedImages) {
+      args.addAll(['-i', img]);
+    }
   }
   final audioIndex = n;
   if (audioStart > 0) args.addAll(['-ss', audioStart.toStringAsFixed(3)]);
@@ -115,12 +131,23 @@ List<String> buildMainCommand({
   if (titleCardPath != null) {
     args.addAll(['-i', titleCardPath]);
   }
+  // Shade layer for a video background (made once, see shadeMaskFilter).
+  final maskIndex = titleIndex + (titleCardPath != null ? 1 : 0);
+  if (video && shadeMaskPath != null) {
+    args.addAll(['-i', shadeMaskPath]);
+  }
 
   // --- Filter recipe -------------------------------------------------------
   final f = <String>[];
   var current = '[p0]';
 
-  if (n == 1) {
+  if (video) {
+    f.add(videoFrameFilter!);
+    if (shadeMaskPath != null) {
+      f.add('[p0][$maskIndex:v]overlay=0:0[s0]');
+      current = '[s0]';
+    }
+  } else if (n == 1) {
     // Forever; the video length (-t / -shortest) ends it.
     f.add(_still(0, fps, null));
   } else {
@@ -187,7 +214,7 @@ List<String> buildMainCommand({
   args.addAll(['-map', '[v]', '-map', '$audioIndex:a']);
 
   // --- Encoding ------------------------------------------------------------
-  final moving = waveform || n > 1 || zoom;
+  final moving = waveform || n > 1 || zoom || video;
   args.addAll([
     '-c:v', 'libx264', '-preset', 'veryfast',
     // "stillimage" tuning only helps when the picture doesn't move.
@@ -216,4 +243,24 @@ List<String> audioArgs(String audioPath) {
 String _still(int k, int fps, double? seconds) {
   final loops = seconds == null ? -1 : math.max(0, (seconds * fps).round() - 1);
   return '[$k:v]loop=loop=$loops:size=1,setpts=N/$fps/TB,setsar=1[p$k]';
+}
+
+/// Lists prepared clips (path, seconds) in order, starting over from the
+/// first one as many times as needed to last the whole song.
+/// Unknown song length: plays the set 20 times (the song still ends it).
+String buildClipPlaylist(List<(String, double)> clips, {required double? songSeconds}) {
+  final b = StringBuffer();
+  final target = songSeconds ?? double.infinity;
+  final perRound = clips.fold(0.0, (a, c) => a + c.$2);
+  var total = 0.0;
+  var rounds = 0;
+  while (total < target + 1 && rounds < (songSeconds == null ? 20 : 10000)) {
+    for (final c in clips) {
+      b.writeln("file '${c.$1.replaceAll("'", "'\\''")}'");
+      total += c.$2;
+    }
+    rounds++;
+    if (perRound <= 0) break;
+  }
+  return b.toString();
 }

@@ -20,3 +20,7 @@ String extensionOf(String path) {
   final dot = path.lastIndexOf('.');
   return dot >= 0 ? path.substring(dot + 1).toLowerCase() : '';
 }
+
+/// True for the video files phones record or share (MP4, MOV, ...).
+bool isVideoFile(String path) =>
+    const {'mp4', 'mov', 'm4v', '3gp', 'webm', 'mkv'}.contains(extensionOf(path));

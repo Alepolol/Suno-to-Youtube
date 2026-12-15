@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/video_draft.dart';
 import '../services/background_render.dart';
 import '../services/picker_service.dart';
+import '../services/render/video_background.dart';
 import '../services/pro_status.dart';
 import '../services/pro_trial.dart';
 import '../services/lyrics/embedded_lyrics.dart';
@@ -13,6 +14,7 @@ import '../services/share_service.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
 import '../theme/brand.dart';
+import '../utils/render_eta.dart';
 import '../widgets/photo_strip.dart';
 import '../widgets/extra_tile.dart';
 import '../widgets/step_header.dart';
@@ -41,7 +43,7 @@ class WizardScreen extends StatefulWidget {
 class _WizardScreenState extends State<WizardScreen> {
   static const _headers = [
     ('Your song', 'Pick the track you made on Suno.'),
-    ('Your cover', 'Pick a picture and how it sits in the frame.'),
+    ('Your cover', 'Pick a picture or video and how it sits in the frame.'),
     ('Extras', 'Make it a proper music video.'),
     ('Publish', 'Make the video, then slide it to YouTube.'),
   ];
@@ -60,6 +62,8 @@ class _WizardScreenState extends State<WizardScreen> {
   bool _rendering = false;
   double _progress = 0;
   String _stage = '';
+  String? _timeLeft;
+  final _eta = RenderEta();
 
   /// Free videos left today. Null until loaded from the phone.
   int? _remaining;
@@ -135,15 +139,33 @@ class _WizardScreenState extends State<WizardScreen> {
   }
 
   Future<void> _pickCover() async {
-    final file = await PickerService.pickImage();
-    if (file != null) _draft.setCover(file);
+    final file = await PickerService.pickCover();
+    if (file == null) return;
+    final ready = await _withStill(file);
+    if (ready != null) _draft.setCover(ready);
+  }
+
+  /// Videos need one still frame for previews. Null if it can't be read.
+  Future<PickedFile?> _withStill(PickedFile file) async {
+    if (!file.isVideo) return file;
+    _toast('Reading your video...');
+    final still = await VideoBackground.grabStill(file.path);
+    if (still == null) {
+      _toast('Couldn\'t read that video. Try another one.');
+      return null;
+    }
+    return file.withPreview(still);
   }
 
   void _openPaywall() => PaywallScreen.open(context);
 
+  /// Adds a photo, or a video clip when the background is video.
   Future<void> _addPhoto() async {
-    final file = await PickerService.pickImage();
-    if (file != null) _draft.addPhoto(file);
+    final video = _draft.isVideo;
+    final file = video ? await PickerService.pickVideo() : await PickerService.pickImage();
+    if (file == null) return;
+    final ready = await _withStill(file);
+    if (ready != null) _draft.addPhoto(ready);
   }
 
   Future<void> _render() async {
@@ -173,6 +195,7 @@ class _WizardScreenState extends State<WizardScreen> {
       _rendering = true;
       _progress = 0;
       _stage = 'Starting';
+      _timeLeft = null;
     });
     _draft.setVideo(null);
     // Ongoing notification so Android keeps the render going while the
@@ -183,11 +206,15 @@ class _WizardScreenState extends State<WizardScreen> {
       final path = await _maker.make(
         job,
         onProgress: (p, stage) {
-          BackgroundRender.progress(p, stage);
+          // Time the main stage only (see RenderEta).
+          if (stage != _stage && stage == VideoMaker.mainStage) _eta.startStage(p);
+          final left = stage == VideoMaker.mainStage ? _eta.label(p) : null;
+          BackgroundRender.progress(p, left == null ? stage : '$stage · $left');
           if (mounted) {
             setState(() {
               _progress = p;
               _stage = stage;
+              _timeLeft = left;
             });
           }
         },
@@ -388,16 +415,23 @@ class _WizardScreenState extends State<WizardScreen> {
           waveform: d.waveform,
           onWaveform: d.setWaveform,
           onLocked: _openPaywall,
-          extraTiles: [_slideshowTile(), _lyricsTile(), _zoomTile(), _titleCardTile(), _styleTile()],
+          extraTiles: [
+            _slideshowTile(),
+            _lyricsTile(),
+            if (!d.isVideo) _zoomTile(), // a video already moves
+            _titleCardTile(),
+            _styleTile(),
+          ],
         ),
         PublishStep(
           title: d.cleanTitle,
-          imagePath: d.cover?.path,
+          imagePath: d.cover?.stillPath,
           shape: d.shape,
           fit: d.fit,
           rendering: _rendering,
           progress: _progress,
           stage: _stage,
+          timeLeft: _rendering ? _timeLeft : null,
           videoReady: d.videoPath != null,
           onRender: _render,
           onCancel: _maker.cancel,
@@ -416,11 +450,15 @@ class _WizardScreenState extends State<WizardScreen> {
     final d = _draft;
     final locked = !_unlocked;
     return ExtraTile(
-      icon: Icons.collections_rounded,
-      title: 'Photo slideshow',
-      subtitle: d.images.length > 1
-          ? '${d.images.length} photos with smooth fades'
-          : 'Add more photos that fade through the song',
+      icon: d.isVideo ? Icons.video_library_rounded : Icons.collections_rounded,
+      title: d.isVideo ? 'More video clips' : 'Photo slideshow',
+      subtitle: d.isVideo
+          ? (d.images.length > 1
+              ? '${d.images.length} clips play in order, like a music video'
+              : 'Add clips that play one after another')
+          : d.images.length > 1
+              ? '${d.images.length} photos with smooth fades'
+              : 'Add more photos that fade through the song',
       locked: locked,
       onTap: locked ? _openPaywall : _addPhoto,
       child: d.images.isEmpty
@@ -494,8 +532,9 @@ class _WizardScreenState extends State<WizardScreen> {
     required String subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
+    bool free = false,
   }) {
-    final locked = !_unlocked;
+    final locked = !free && !_unlocked;
     return ExtraTile(
       icon: icon,
       title: title,
@@ -517,7 +556,8 @@ class _WizardScreenState extends State<WizardScreen> {
   Widget _titleCardTile() => _switchTile(
         icon: Icons.title_rounded,
         title: 'Title card',
-        subtitle: 'Song name and artist fade in at the start',
+        subtitle: 'Song name and artist fade in at the start. Free!',
+        free: true,
         value: _draft.titleCard,
         onChanged: _draft.setTitleCard,
       );
@@ -547,11 +587,16 @@ class _WizardScreenState extends State<WizardScreen> {
 
   /// e.g. "Sound wave · 12 lyric lines" for the publish summary.
   String? _extrasSummary() {
-    if (!_unlocked) return null;
     final d = _draft;
+    if (!_unlocked) {
+      // Free users still get the free extras listed.
+      final free = [if (d.waveform) 'Sound wave', if (d.titleCard) 'Title card'];
+      return free.isEmpty ? null : free.join(' · ');
+    }
     final parts = [
       if (d.waveform) 'Sound wave',
-      if (d.images.length > 1) '${d.images.length} photos',
+      if (d.isVideo) d.images.length > 1 ? '${d.images.length} video clips' : 'Video background',
+      if (!d.isVideo && d.images.length > 1) '${d.images.length} photos',
       if (d.lyrics.isNotEmpty) '${d.lyrics.length} lyric lines',
       if (d.zoom) 'Moving picture',
       if (d.titleCard) 'Title card',

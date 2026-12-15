@@ -84,7 +84,12 @@ class VideoDraft extends ChangeNotifier {
     _changed();
   }
 
+  /// True when the background is video clips instead of photos.
+  bool get isVideo => cover?.isVideo ?? false;
+
   void setCover(PickedFile file) {
+    // Photos and videos don't mix: switching kind drops the extras.
+    if (images.isNotEmpty && images.first.isVideo != file.isVideo) images.removeRange(1, images.length);
     if (images.isEmpty) {
       images.add(file);
     } else {
@@ -95,6 +100,7 @@ class VideoDraft extends ChangeNotifier {
 
   void addPhoto(PickedFile file) {
     if (images.length >= maxPhotos) return;
+    if (file.isVideo != isVideo) return; // photos and videos don't mix
     images.add(file);
     _changed();
   }
@@ -166,13 +172,19 @@ class VideoDraft extends ChangeNotifier {
   /// The recipe for the video maker. Pro extras only apply if [isPro].
   RenderJob toJob({required bool isPro}) => RenderJob(
         audioPath: audio!.path,
-        imagePaths: isPro ? images.map((e) => e.path).toList() : [images.first.path],
+        imagePaths: isVideo
+            ? [images.first.stillPath] // sizes the frame; plain video = this still
+            : isPro
+                ? images.map((e) => e.path).toList()
+                : [images.first.path],
+        backgroundVideos: isVideo && isPro ? images.map((e) => e.path).toList() : const [],
         title: cleanTitle,
         shape: shape,
         fit: fit,
-        waveform: isPro && waveform,
-        zoom: isPro && zoom,
-        titleCard: isPro && titleCard,
+        // Sound wave and title card are free for everyone.
+        waveform: waveform,
+        zoom: isPro && zoom && !isVideo, // a video already moves
+        titleCard: titleCard,
         lyrics: isPro ? lyrics : const [],
         style: isPro ? style : const VideoStyle(),
       );

@@ -17,6 +17,7 @@ class RenderJob {
     this.titleCard = false,
     this.lyrics = const [],
     this.style = const VideoStyle(),
+    this.backgroundVideos = const [],
   });
 
   final String audioPath;
@@ -28,13 +29,13 @@ class RenderJob {
   final VideoShape shape;
   final FitStyle fit;
 
-  /// Animated sound wave along the bottom (Pro).
+  /// Animated sound wave along the bottom (free; its styles are Pro).
   final bool waveform;
 
   /// Moving picture: slow zoom in and out (Pro).
   final bool zoom;
 
-  /// Song name + artist shown for the first seconds (Pro).
+  /// Song name + artist shown for the first seconds (free).
   final bool titleCard;
 
   /// Timed lyric lines (Pro). Empty = no lyrics.
@@ -43,11 +44,18 @@ class RenderJob {
   /// Fonts, colours, wave style and lyric motion (Pro).
   final VideoStyle style;
 
-  bool get isSlideshow => imagePaths.length > 1;
+  /// Video clips playing behind the song (Pro), in order, looping.
+  /// Empty = a picture background. [imagePaths] then holds the first
+  /// clip's still frame, used to size the frame.
+  final List<String> backgroundVideos;
+
+  bool get hasVideo => backgroundVideos.isNotEmpty;
+  bool get isSlideshow => !hasVideo && imagePaths.length > 1;
   bool get hasLyrics => lyrics.isNotEmpty;
 
   /// Uses any Pro extra (for free users this spends a free Pro video).
-  bool get usesPro => waveform || hasLyrics || isSlideshow || zoom || titleCard;
+  /// Sound wave and title card are free, so they don't count.
+  bool get usesPro => hasLyrics || isSlideshow || zoom || hasVideo;
 
   /// Darken the parts of the picture that have the wave or lyrics on top.
   bool get shadeBottom => waveform || (hasLyrics && style.position == TextPosition.bottom);
@@ -56,6 +64,7 @@ class RenderJob {
 
   /// Pictures per second. A still image only needs 2; moving things need more.
   int get fps {
+    if (hasVideo) return 30; // keeps the video's motion smooth
     if (waveform || zoom) return 20; // smooth enough, 17% fewer frames than 24
     if (hasLyrics && style.motion != LyricMotion.none) return 20; // smooth animation
     if (isSlideshow) return 12; // smooth crossfades

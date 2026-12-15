@@ -19,6 +19,7 @@ class PublishStep extends StatelessWidget {
     required this.rendering,
     required this.progress,
     this.stage = '',
+    this.timeLeft,
     required this.videoReady,
     required this.onRender,
     required this.onCancel,
@@ -39,6 +40,9 @@ class PublishStep extends StatelessWidget {
 
   /// What's happening right now, e.g. "Drawing lyrics 12 of 61".
   final String stage;
+
+  /// "About 2 min left" while rendering, once there's enough to guess from.
+  final String? timeLeft;
   final bool videoReady;
   final VoidCallback onRender;
   final VoidCallback onCancel;
@@ -65,7 +69,7 @@ class PublishStep extends StatelessWidget {
         _Summary(title: title, imagePath: imagePath, shape: shape, fit: fit, extras: extrasSummary),
         const SizedBox(height: 28),
         if (rendering)
-          _Progress(progress: progress, stage: stage, onCancel: onCancel)
+          _Progress(progress: progress, stage: stage, timeLeft: timeLeft, onCancel: onCancel)
         else if (videoReady) ...[
           const Row(
             children: [
@@ -185,9 +189,10 @@ class _Summary extends StatelessWidget {
 }
 
 class _Progress extends StatelessWidget {
-  const _Progress({required this.progress, required this.stage, required this.onCancel});
+  const _Progress({required this.progress, required this.stage, this.timeLeft, required this.onCancel});
   final double progress;
   final String stage;
+  final String? timeLeft;
   final VoidCallback onCancel;
 
   @override
@@ -219,6 +224,10 @@ class _Progress extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
+        if (timeLeft != null) ...[
+          const SizedBox(height: 4),
+          Text(timeLeft!, textAlign: TextAlign.center, style: const TextStyle(color: Brand.sunoOrange, fontWeight: FontWeight.w600)),
+        ],
         const SizedBox(height: 6),
         const Text(
           'You can use other apps. We\'ll show the progress in your notifications and tell you when it\'s ready. Just don\'t swipe the app closed.',

@@ -6,6 +6,8 @@ import '../models/render_job.dart';
 import '../utils/file_names.dart';
 import 'render/ffmpeg_runner.dart';
 import 'render/frame_filter.dart';
+import 'render/video_background.dart';
+import 'render/video_frame_filter.dart';
 import 'render/lyric_painter.dart';
 import 'render/title_card_painter.dart';
 import 'render/main_command.dart';
@@ -18,6 +20,8 @@ export 'render/ffmpeg_runner.dart' show VideoCancelled, VideoFailed;
 /// Step 2: lyric lines are drawn as transparent PNGs (if any).
 /// Step 3: the framed picture(s), song, waveform and lyrics become the video.
 class VideoMaker {
+  /// Progress label of the main (longest) stage.
+  static const mainStage = 'Making your video';
   FfmpegRunner _runner = FfmpegRunner();
 
   /// Builds the video and returns where it was saved.
@@ -82,6 +86,11 @@ class VideoMaker {
           buildLyricPlaylist(overlays, blankPath: blank, songSeconds: seconds ?? overlays.last.end + 5));
     }
 
+    // Video background (Pro): frame the clip(s) and fix HDR colours.
+    final bg = job.hasVideo
+        ? await _prepareVideo(job, work, w!, h!, seconds, (p, s) => onProgress(0.05 + 0.05 * p, s))
+        : null;
+
     // Title card picture (Pro).
     String? titleCard;
     if (job.titleCard) {
@@ -90,7 +99,7 @@ class VideoMaker {
     }
 
     // Step 3: the main video. Counts as the remaining 90%.
-    const stage = 'Making your video';
+    const stage = mainStage;
     onProgress(0.1, stage);
     final outPath = await _outputPath(job.title);
     final args = buildMainCommand(
@@ -109,12 +118,68 @@ class VideoMaker {
       zoom: job.zoom,
       titleCardPath: titleCard,
       outPath: outPath,
+      backgroundVideo: bg?.input,
+      videoFrameFilter: bg?.filter,
+      shadeMaskPath: bg?.shadeMask,
+      backgroundIsPlaylist: bg?.isPlaylist ?? false,
     );
     await _runner.run(args, onTimeMs: (ms) {
       if (seconds == null || seconds <= 0) return;
       onProgress((0.1 + 0.9 * ms / (seconds * 1000)).clamp(0.0, 1.0), stage);
     });
     return outPath;
+  }
+
+  /// Gets the background video(s) ready for the main step.
+  /// One clip is used straight from the phone. Several clips are each
+  /// framed and colour-fixed once into the scratch folder, then listed
+  /// (repeated as often as needed) so they play back to back for the whole song.
+  Future<_VideoBg> _prepareVideo(RenderJob job, String work, int w, int h, double? seconds,
+      void Function(double, String) onProgress) async {
+    final clips = job.backgroundVideos;
+    final fps = job.fps;
+
+    // Shade layer, made once from the framed picture (only its size matters).
+    String? mask;
+    final shade = Shade(top: job.shadeTop, middle: job.shadeMiddle, bottom: job.shadeBottom);
+    if (!shade.isNone) {
+      mask = '$work/shade.png';
+      await _runner.run(['-y', '-i', '$work/framed_0.png', '-filter_complex', shadeMaskFilter(shade),
+          '-map', '[v]', '-frames:v', '1', mask]);
+    }
+
+    if (clips.length == 1) {
+      onProgress(0, 'Preparing your video');
+      final fix = await VideoBackground.colourFix(await VideoBackground.hdrKind(clips[0]), work);
+      return _VideoBg(clips[0], buildVideoFrameFilter(width: w, height: h, fit: job.fit, fps: fps, colourFix: fix), mask, false);
+    }
+
+    final prepared = <(String, double)>[];
+    for (var i = 0; i < clips.length; i++) {
+      final label = 'Preparing clip ${i + 1} of ${clips.length}';
+      onProgress(i / clips.length, label);
+      final fix = await VideoBackground.colourFix(await VideoBackground.hdrKind(clips[i]), work);
+      final len = await FfmpegRunner.durationSeconds(clips[i]);
+      final out = '$work/clip_$i.mp4';
+      await _runner.run([
+        '-y', '-i', clips[i],
+        '-filter_complex',
+        buildVideoFrameFilter(width: w, height: h, fit: job.fit, fps: fps, colourFix: fix, output: '[v]', toYuv: true),
+        '-map', '[v]', '-an',
+        // Fast and near-lossless: it gets compressed properly in the main step.
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '16',
+        out,
+      ], onTimeMs: (ms) {
+        if (len == null || len <= 0) return;
+        onProgress((i + (ms / 1000 / len).clamp(0.0, 1.0)) / clips.length, label);
+      });
+      final made = await FfmpegRunner.durationSeconds(out);
+      if (made != null && made > 0.05) prepared.add((out, made));
+    }
+    if (prepared.isEmpty) throw const VideoFailed('None of the video clips could be read.');
+    final list = '$work/clips.txt';
+    await File(list).writeAsString(buildClipPlaylist(prepared, songSeconds: seconds));
+    return _VideoBg(list, '[0:v]fps=$fps,setsar=1[p0]', mask, true);
   }
 
   /// Stops a render that's in progress.
@@ -135,4 +200,13 @@ class VideoMaker {
     await folder.create(recursive: true);
     return '${folder.path}/${safeFileName(title)}.mp4';
   }
+}
+
+/// A background video ready for the main step.
+class _VideoBg {
+  const _VideoBg(this.input, this.filter, this.shadeMask, this.isPlaylist);
+  final String input;
+  final String filter;
+  final String? shadeMask;
+  final bool isPlaylist;
 }

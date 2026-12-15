@@ -32,15 +32,19 @@ class CoverStep extends StatelessWidget {
       padding: EdgeInsets.zero,
       children: [
         PickTile(
-          icon: Icons.image_rounded,
+          icon: picked?.isVideo ?? false ? Icons.videocam_rounded : Icons.image_rounded,
           title: picked?.name ?? 'Choose a cover',
-          subtitle: picked == null ? 'Any photo or artwork' : 'Tap to change',
+          subtitle: picked == null
+              ? 'Any photo or artwork, or a video (Pro)'
+              : picked.isVideo
+                  ? 'Video plays behind your song (Pro). Tap to change'
+                  : 'Tap to change',
           picked: picked != null,
           onTap: onPick,
         ),
         if (picked != null) ...[
           const SizedBox(height: 20),
-          CoverPreview(imagePath: picked.path, shape: shape, fit: fit),
+          CoverPreview(imagePath: picked.stillPath, shape: shape, fit: fit),
           const SizedBox(height: 20),
           LayoutPicker(
             shape: shape,

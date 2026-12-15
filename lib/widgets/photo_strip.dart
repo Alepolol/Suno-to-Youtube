@@ -37,7 +37,7 @@ class PhotoStrip extends StatelessWidget {
             itemBuilder: (context, i) {
               if (i == photos.length) return _AddBox(onTap: onAdd);
               return _Thumb(
-                path: photos[i].path,
+                path: photos[i].stillPath,
                 isCover: i == 0,
                 onRemove: i == 0 ? null : () => onRemove(i),
               );
