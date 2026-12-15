@@ -110,6 +110,7 @@ class _WizardScreenState extends State<WizardScreen> {
     _sync.removeListener(_onSyncChanged);
     _pages.dispose();
     _draft.dispose();
+    _about.dispose();
     super.dispose();
   }
 
@@ -312,11 +313,14 @@ class _WizardScreenState extends State<WizardScreen> {
   /// Ready-made YouTube title, description and tags for this video.
   YoutubeText _ytText({bool short = false}) => buildYoutubeText(
     title: _draft.cleanTitle,
-    lyricsText: _draft.lyricsText,
+    about: _about.text,
     hasLyrics: _lastJob?.hasLyrics ?? _draft.lyrics.isNotEmpty,
     short: short,
     credit: _credit,
   );
+
+  /// What the user wrote about the song, for the YouTube description.
+  final _about = TextEditingController();
 
   /// Whether descriptions end with a line about the app. Remembered.
   bool _credit = true;
@@ -357,6 +361,7 @@ class _WizardScreenState extends State<WizardScreen> {
 
   void _startOver() {
     _draft.reset();
+    _about.clear();
     _lastJob = null;
     setState(() => _progress = 0);
     _goTo(0);
@@ -382,6 +387,7 @@ class _WizardScreenState extends State<WizardScreen> {
   /// Next song, same cover, layout, extras and style.
   void _sameLook() {
     _draft.resetKeepLook();
+    _about.clear();
     _lastJob = null;
     setState(() => _progress = 0);
     _goTo(0);
@@ -556,7 +562,14 @@ class _WizardScreenState extends State<WizardScreen> {
           onStartOver: _startOver,
           onSameLook: _sameLook,
           cards: [
-            YoutubeTextCard(text: _ytText(), onCopy: _copy, credit: _credit, onCredit: _setCredit),
+            YoutubeTextCard(
+              text: _ytText(),
+              about: _about,
+              onAboutChanged: () => setState(() {}),
+              onCopy: _copy,
+              credit: _credit,
+              onCredit: _setCredit,
+            ),
             if (_lastJob != null)
               ShortsCard(
                 ready: d.shortsPath != null,
