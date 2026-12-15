@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/video_draft.dart';
 import '../services/background_render.dart';
 import '../services/picker_service.dart';
+import '../services/render/video_background.dart';
 import '../services/pro_status.dart';
 import '../services/pro_trial.dart';
 import '../services/lyrics/embedded_lyrics.dart';
@@ -42,7 +43,7 @@ class WizardScreen extends StatefulWidget {
 class _WizardScreenState extends State<WizardScreen> {
   static const _headers = [
     ('Your song', 'Pick the track you made on Suno.'),
-    ('Your cover', 'Pick a picture and how it sits in the frame.'),
+    ('Your cover', 'Pick a picture or video and how it sits in the frame.'),
     ('Extras', 'Make it a proper music video.'),
     ('Publish', 'Make the video, then slide it to YouTube.'),
   ];
@@ -138,15 +139,33 @@ class _WizardScreenState extends State<WizardScreen> {
   }
 
   Future<void> _pickCover() async {
-    final file = await PickerService.pickImage();
-    if (file != null) _draft.setCover(file);
+    final file = await PickerService.pickCover();
+    if (file == null) return;
+    final ready = await _withStill(file);
+    if (ready != null) _draft.setCover(ready);
+  }
+
+  /// Videos need one still frame for previews. Null if it can't be read.
+  Future<PickedFile?> _withStill(PickedFile file) async {
+    if (!file.isVideo) return file;
+    _toast('Reading your video...');
+    final still = await VideoBackground.grabStill(file.path);
+    if (still == null) {
+      _toast('Couldn\'t read that video. Try another one.');
+      return null;
+    }
+    return file.withPreview(still);
   }
 
   void _openPaywall() => PaywallScreen.open(context);
 
+  /// Adds a photo, or a video clip when the background is video.
   Future<void> _addPhoto() async {
-    final file = await PickerService.pickImage();
-    if (file != null) _draft.addPhoto(file);
+    final video = _draft.isVideo;
+    final file = video ? await PickerService.pickVideo() : await PickerService.pickImage();
+    if (file == null) return;
+    final ready = await _withStill(file);
+    if (ready != null) _draft.addPhoto(ready);
   }
 
   Future<void> _render() async {
@@ -396,11 +415,17 @@ class _WizardScreenState extends State<WizardScreen> {
           waveform: d.waveform,
           onWaveform: d.setWaveform,
           onLocked: _openPaywall,
-          extraTiles: [_slideshowTile(), _lyricsTile(), _zoomTile(), _titleCardTile(), _styleTile()],
+          extraTiles: [
+            _slideshowTile(),
+            _lyricsTile(),
+            if (!d.isVideo) _zoomTile(), // a video already moves
+            _titleCardTile(),
+            _styleTile(),
+          ],
         ),
         PublishStep(
           title: d.cleanTitle,
-          imagePath: d.cover?.path,
+          imagePath: d.cover?.stillPath,
           shape: d.shape,
           fit: d.fit,
           rendering: _rendering,
@@ -425,11 +450,15 @@ class _WizardScreenState extends State<WizardScreen> {
     final d = _draft;
     final locked = !_unlocked;
     return ExtraTile(
-      icon: Icons.collections_rounded,
-      title: 'Photo slideshow',
-      subtitle: d.images.length > 1
-          ? '${d.images.length} photos with smooth fades'
-          : 'Add more photos that fade through the song',
+      icon: d.isVideo ? Icons.video_library_rounded : Icons.collections_rounded,
+      title: d.isVideo ? 'More video clips' : 'Photo slideshow',
+      subtitle: d.isVideo
+          ? (d.images.length > 1
+              ? '${d.images.length} clips play in order, like a music video'
+              : 'Add clips that play one after another')
+          : d.images.length > 1
+              ? '${d.images.length} photos with smooth fades'
+              : 'Add more photos that fade through the song',
       locked: locked,
       onTap: locked ? _openPaywall : _addPhoto,
       child: d.images.isEmpty
@@ -566,7 +595,8 @@ class _WizardScreenState extends State<WizardScreen> {
     }
     final parts = [
       if (d.waveform) 'Sound wave',
-      if (d.images.length > 1) '${d.images.length} photos',
+      if (d.isVideo) d.images.length > 1 ? '${d.images.length} video clips' : 'Video background',
+      if (!d.isVideo && d.images.length > 1) '${d.images.length} photos',
       if (d.lyrics.isNotEmpty) '${d.lyrics.length} lyric lines',
       if (d.zoom) 'Moving picture',
       if (d.titleCard) 'Title card',

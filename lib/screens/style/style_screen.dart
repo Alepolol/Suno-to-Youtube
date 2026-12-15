@@ -42,7 +42,7 @@ class _StyleScreenState extends State<StyleScreen> {
     super.initState();
     final cover = d.cover;
     if (cover != null) {
-      videoFrameSize(cover.path, d.shape).then((s) {
+      videoFrameSize(cover.stillPath, d.shape).then((s) {
         if (mounted) setState(() => _size = s);
       });
     }
@@ -79,7 +79,7 @@ class _StyleScreenState extends State<StyleScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                       alignment: Alignment.center,
                       child: StylePreview(
-                        imagePath: cover.path,
+                        imagePath: cover.stillPath,
                         frameSize: size,
                         fit: d.fit,
                         style: d.style,
@@ -106,7 +106,7 @@ class _StyleScreenState extends State<StyleScreen> {
                                 return PresetCard(
                                   preset: p,
                                   selected: p.style == d.style,
-                                  imagePath: cover.path,
+                                  imagePath: cover.stillPath,
                                   frameSize: size,
                                   fit: d.fit,
                                   waveform: d.waveform,
