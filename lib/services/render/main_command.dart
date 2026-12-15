@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../../models/style/text_position.dart';
 import '../../models/style/wave_style.dart';
 import '../../utils/file_names.dart';
@@ -96,17 +97,11 @@ List<String> buildMainCommand({
   final total = seconds ?? 0;
 
   // --- Inputs ------------------------------------------------------------
-  // Pictures first (inputs 0..n-1).
-  if (n == 1) {
-    args.addAll(['-loop', '1', '-framerate', '$fps', '-i', framedImages[0]]);
-  } else {
-    // Slideshow: each photo shows for an equal share of the song, plus
-    // a little extra that overlaps with the next photo for the crossfade.
-    final share = total > 0 ? total / n : 10.0;
-    for (final img in framedImages) {
-      final len = (share + crossfade).toStringAsFixed(3);
-      args.addAll(['-loop', '1', '-framerate', '$fps', '-t', len, '-i', img]);
-    }
+  // Pictures first (inputs 0..n-1). Each is read and decoded ONCE, then
+  // repeated in memory (see [_still]). Letting FFmpeg loop the file instead
+  // re-decodes the PNG for every frame, which made renders ~3x slower.
+  for (final img in framedImages) {
+    args.addAll(['-i', img]);
   }
   final audioIndex = n;
   if (audioStart > 0) args.addAll(['-ss', audioStart.toStringAsFixed(3)]);
@@ -118,20 +113,28 @@ List<String> buildMainCommand({
   // Title card: shown for the first few seconds only.
   final titleIndex = audioIndex + (lyricPlaylistPath != null ? 2 : 1);
   if (titleCardPath != null) {
-    args.addAll(['-loop', '1', '-framerate', '$fps', '-t', '$titleCardSeconds', '-i', titleCardPath]);
+    args.addAll(['-i', titleCardPath]);
   }
 
   // --- Filter recipe -------------------------------------------------------
   final f = <String>[];
-  var current = '[0:v]';
+  var current = '[p0]';
 
-  if (n > 1) {
+  if (n == 1) {
+    // Forever; the video length (-t / -shortest) ends it.
+    f.add(_still(0, fps, null));
+  } else {
+    // Slideshow: each photo shows for an equal share of the song, plus
+    // a little extra that overlaps with the next photo for the crossfade.
     final share = total > 0 ? total / n : 10.0;
-    var prev = '[0:v]';
+    for (var k = 0; k < n; k++) {
+      f.add(_still(k, fps, share + crossfade));
+    }
+    var prev = '[p0]';
     for (var k = 1; k < n; k++) {
       final out = '[x$k]';
       final offset = (k * share).toStringAsFixed(3);
-      f.add('$prev[$k:v]xfade=transition=fade:duration=$crossfade:offset=$offset$out');
+      f.add('$prev[p$k]xfade=transition=fade:duration=$crossfade:offset=$offset$out');
       prev = out;
     }
     current = prev;
@@ -166,7 +169,8 @@ List<String> buildMainCommand({
   if (titleCardPath != null) {
     // Fades in, stays, fades out. After that it simply stops showing.
     final out = (titleCardSeconds - 0.6).toStringAsFixed(1);
-    f.add('[$titleIndex:v]format=rgba,fade=t=in:st=0.3:d=0.6:alpha=1,fade=t=out:st=$out:d=0.6:alpha=1[tc]');
+    f.add('[$titleIndex:v]format=rgba,loop=loop=${(titleCardSeconds * fps).round() - 1}:size=1,'
+        'setpts=N/$fps/TB,fade=t=in:st=0.3:d=0.6:alpha=1,fade=t=out:st=$out:d=0.6:alpha=1[tc]');
     f.add('$current[tc]overlay=0:0:eof_action=pass[t0]');
     current = '[t0]';
   }
@@ -205,4 +209,11 @@ List<String> audioArgs(String audioPath) {
   const copyable = {'mp3', 'm4a', 'aac'};
   if (copyable.contains(extensionOf(audioPath))) return ['-c:a', 'copy'];
   return ['-c:a', 'aac', '-b:a', '320k'];
+}
+
+/// Input [k] (one still picture) as a video stream [p<k>]: decoded once,
+/// then the frame is repeated [seconds] long (forever if null) at [fps].
+String _still(int k, int fps, double? seconds) {
+  final loops = seconds == null ? -1 : math.max(0, (seconds * fps).round() - 1);
+  return '[$k:v]loop=loop=$loops:size=1,setpts=N/$fps/TB,setsar=1[p$k]';
 }

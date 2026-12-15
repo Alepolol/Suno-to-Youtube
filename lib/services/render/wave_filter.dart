@@ -42,21 +42,21 @@ String buildWaveFilter({
       shape.add('${waves('${w}x$h', 'line')}[wa]');
     case WaveStyle.bars:
       shape
-        ..add('${waves('48x$h', 'cline')},$blocky[w0]')
+        ..add('${waves('48x$h', 'cline')},$blocky[wv0]')
         ..add('$stripes[st]')
-        ..add('[w0][st]blend=all_mode=multiply[wa]');
+        ..add('[wv0][st]blend=all_mode=multiply[wa]');
     case WaveStyle.led:
       shape
-        ..add('${waves('48x$h', 'cline')},$blocky[w0]')
+        ..add('${waves('48x$h', 'cline')},$blocky[wv0]')
         ..add('$grid[st]')
-        ..add('[w0][st]blend=all_mode=multiply[wa]');
+        ..add('[wv0][st]blend=all_mode=multiply[wa]');
     case WaveStyle.skyline:
       // Draw a wave twice as tall and keep only the top half: bars that
       // rise from the bottom edge.
       shape
-        ..add('${waves('48x${h * 2}', 'cline')},crop=48:$h:0:0,$blocky[w0]')
+        ..add('${waves('48x${h * 2}', 'cline')},crop=48:$h:0:0,$blocky[wv0]')
         ..add('$stripes[st]')
-        ..add('[w0][st]blend=all_mode=multiply[wa]');
+        ..add('[wv0][st]blend=all_mode=multiply[wa]');
   }
 
   return [
