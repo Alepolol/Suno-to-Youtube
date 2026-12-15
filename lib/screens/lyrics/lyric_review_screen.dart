@@ -119,7 +119,12 @@ class _LyricReviewScreenState extends State<LyricReviewScreen> {
     });
   }
 
+  bool _closing = false;
+
   void _save() {
+    // A quick double tap on Save would close this screen AND the one behind it.
+    if (_closing) return;
+    _closing = true;
     final end = _songEnd > 0 ? _songEnd : _starts.last + 5;
     Navigator.pop(context, timeLines(widget.lines, _starts, lastEnd: end, wordOffsets: widget.wordOffsets));
   }

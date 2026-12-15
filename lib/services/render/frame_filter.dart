@@ -57,11 +57,25 @@ class Shade {
 /// - middle: a soft 40% dimming band across the centre
 /// Works at any frame size because it uses H.
 String shadeFilter(Shade s) {
+  final k = shadeFactor(s);
+  return "format=rgb24,geq=r='r(X,Y)*$k':g='g(X,Y)*$k':b='b(X,Y)*$k'";
+}
+
+/// How much each row keeps of its brightness (1 = untouched), as an
+/// FFmpeg expression using Y (row) and H (frame height).
+String shadeFactor(Shade s) {
   final parts = <String>[
     if (s.bottom) '(1-0.65*max(0,(Y-H*0.55)/(H*0.45)))',
     if (s.top) '(1-0.65*max(0,(H*0.45-Y)/(H*0.45)))',
     if (s.middle) '(1-0.4*max(0,1-abs(Y-H*0.5)/(H*0.25)))',
   ];
-  final k = parts.join('*');
-  return "format=rgb24,geq=r='r(X,Y)*$k':g='g(X,Y)*$k':b='b(X,Y)*$k'";
+  return parts.join('*');
+}
+
+/// Turns any picture into a see-through black "shade" layer of the same
+/// size: the same darkening as [shadeFilter], but made ONCE and laid over
+/// a video, instead of recalculating every pixel of every frame.
+String shadeMaskFilter(Shade s) {
+  final k = shadeFactor(s);
+  return "[0:v]format=rgba,geq=r='0':g='0':b='0':a='255*(1-$k)'[v]";
 }

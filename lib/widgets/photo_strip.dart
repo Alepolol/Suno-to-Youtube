@@ -15,7 +15,11 @@ class PhotoStrip extends StatelessWidget {
     required this.max,
     required this.onAdd,
     required this.onRemove,
+    this.videos = false,
   });
+
+  /// Video clips instead of photos (changes the wording and add icon).
+  final bool videos;
 
   final List<PickedFile> photos;
   final int max;
@@ -35,9 +39,9 @@ class PhotoStrip extends StatelessWidget {
             itemCount: photos.length + (canAdd ? 1 : 0),
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, i) {
-              if (i == photos.length) return _AddBox(onTap: onAdd);
+              if (i == photos.length) return _AddBox(onTap: onAdd, videos: videos);
               return _Thumb(
-                path: photos[i].path,
+                path: photos[i].stillPath,
                 isCover: i == 0,
                 onRemove: i == 0 ? null : () => onRemove(i),
               );
@@ -46,7 +50,9 @@ class PhotoStrip extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          '${photos.length} of $max photos · each shows for an equal part of the song',
+          videos
+              ? '${photos.length} of $max clips · they play in order, then start again'
+              : '${photos.length} of $max photos · each shows for an equal part of the song',
           style: const TextStyle(color: Brand.muted, fontSize: 12),
         ),
       ],
@@ -100,8 +106,9 @@ class _Thumb extends StatelessWidget {
 }
 
 class _AddBox extends StatelessWidget {
-  const _AddBox({required this.onTap});
+  const _AddBox({required this.onTap, this.videos = false});
   final VoidCallback onTap;
+  final bool videos;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +122,7 @@ class _AddBox extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Brand.sunoOrange, width: 1.5),
         ),
-        child: const Icon(Icons.add_photo_alternate_rounded, color: Brand.sunoOrange),
+        child: Icon(videos ? Icons.video_call_rounded : Icons.add_photo_alternate_rounded, color: Brand.sunoOrange),
       ),
     );
   }

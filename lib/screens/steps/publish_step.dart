@@ -19,11 +19,16 @@ class PublishStep extends StatelessWidget {
     required this.rendering,
     required this.progress,
     this.stage = '',
+    this.timeLeft,
     required this.videoReady,
     required this.onRender,
     required this.onCancel,
     required this.onPublish,
+    required this.onPreview,
+    required this.onSave,
     required this.onStartOver,
+    required this.onSameLook,
+    this.cards = const [],
     required this.remaining,
     this.extrasSummary,
   });
@@ -37,10 +42,26 @@ class PublishStep extends StatelessWidget {
 
   /// What's happening right now, e.g. "Drawing lyrics 12 of 61".
   final String stage;
+
+  /// "About 2 min left" while rendering, once there's enough to guess from.
+  final String? timeLeft;
   final bool videoReady;
   final VoidCallback onRender;
   final VoidCallback onCancel;
   final Future<void> Function() onPublish;
+
+  /// New song, same cover, layout and style.
+  final VoidCallback onSameLook;
+
+  /// Shown under the publish slider once the video is ready
+  /// (YouTube text, Shorts version).
+  final List<Widget> cards;
+
+  /// Watch the finished video before uploading it.
+  final VoidCallback onPreview;
+
+  /// Save a copy into the phone's gallery.
+  final VoidCallback onSave;
   final VoidCallback onStartOver;
 
   /// Free videos left today, or null while loading.
@@ -57,7 +78,7 @@ class PublishStep extends StatelessWidget {
         _Summary(title: title, imagePath: imagePath, shape: shape, fit: fit, extras: extrasSummary),
         const SizedBox(height: 28),
         if (rendering)
-          _Progress(progress: progress, stage: stage, onCancel: onCancel)
+          _Progress(progress: progress, stage: stage, timeLeft: timeLeft, onCancel: onCancel)
         else if (videoReady) ...[
           const Row(
             children: [
@@ -67,18 +88,27 @@ class PublishStep extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: _SmallButton(icon: Icons.play_arrow_rounded, label: 'Watch', onPressed: onPreview)),
+              const SizedBox(width: 10),
+              Expanded(child: _SmallButton(icon: Icons.download_rounded, label: 'Save to phone', onPressed: onSave)),
+            ],
+          ),
+          const SizedBox(height: 16),
           SlideToPublish(onSlide: onPublish),
           const SizedBox(height: 10),
           const Text(
-            'Pick YouTube in the menu that opens.',
+            'Pick YouTube in the menu that opens. Saved videos are in your Gallery too.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Brand.muted, fontSize: 12),
           ),
+          for (final card in cards) ...[const SizedBox(height: 16), card],
           const SizedBox(height: 24),
           OutlinedButton.icon(
-            onPressed: onStartOver,
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Make another video'),
+            onPressed: onSameLook,
+            icon: const Icon(Icons.queue_music_rounded),
+            label: const Text('Next song, same look'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               foregroundColor: Colors.white,
@@ -86,6 +116,7 @@ class PublishStep extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
             ),
           ),
+          TextButton(onPressed: onStartOver, child: const Text('Start from scratch')),
         ] else ...[
           GradientButton(
             label: 'Make video',
@@ -169,9 +200,10 @@ class _Summary extends StatelessWidget {
 }
 
 class _Progress extends StatelessWidget {
-  const _Progress({required this.progress, required this.stage, required this.onCancel});
+  const _Progress({required this.progress, required this.stage, this.timeLeft, required this.onCancel});
   final double progress;
   final String stage;
+  final String? timeLeft;
   final VoidCallback onCancel;
 
   @override
@@ -203,6 +235,10 @@ class _Progress extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
+        if (timeLeft != null) ...[
+          const SizedBox(height: 4),
+          Text(timeLeft!, textAlign: TextAlign.center, style: const TextStyle(color: Brand.sunoOrange, fontWeight: FontWeight.w600)),
+        ],
         const SizedBox(height: 6),
         const Text(
           'You can use other apps. We\'ll show the progress in your notifications and tell you when it\'s ready. Just don\'t swipe the app closed.',
@@ -211,6 +247,28 @@ class _Progress extends StatelessWidget {
         ),
         TextButton(onPressed: onCancel, child: const Text('Cancel')),
       ],
+    );
+  }
+}
+
+class _SmallButton extends StatelessWidget {
+  const _SmallButton({required this.icon, required this.label, required this.onPressed});
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        foregroundColor: Colors.white,
+        side: const BorderSide(color: Brand.cardBorder),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      ),
     );
   }
 }

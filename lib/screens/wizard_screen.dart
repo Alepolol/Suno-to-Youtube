@@ -1,23 +1,35 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../models/video_draft.dart';
 import '../services/background_render.dart';
 import '../services/picker_service.dart';
+import '../services/render/video_background.dart';
 import '../services/pro_status.dart';
 import '../services/pro_trial.dart';
 import '../services/lyrics/embedded_lyrics.dart';
 import '../services/lyrics/lyrics_sync_job.dart';
+import '../services/gallery_service.dart';
 import '../services/share_service.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
+import '../models/render_job.dart';
+import '../services/render/ffmpeg_runner.dart';
 import '../theme/brand.dart';
+import '../utils/shorts_window.dart';
+import '../utils/youtube_text.dart';
+import '../widgets/publish/shorts_card.dart';
+import '../widgets/publish/youtube_text_card.dart';
+import '../utils/render_eta.dart';
 import '../widgets/photo_strip.dart';
 import '../widgets/extra_tile.dart';
 import '../widgets/step_header.dart';
 import '../widgets/tester_thanks_sheet.dart';
 import '../widgets/wizard_bottom_bar.dart';
 import 'lyrics/lyrics_screen.dart';
+import 'preview/video_preview_screen.dart';
 import 'pro/paywall_screen.dart';
 import 'steps/cover_step.dart';
 import 'style/style_screen.dart';
@@ -39,7 +51,7 @@ class WizardScreen extends StatefulWidget {
 class _WizardScreenState extends State<WizardScreen> {
   static const _headers = [
     ('Your song', 'Pick the track you made on Suno.'),
-    ('Your cover', 'Pick a picture and how it sits in the frame.'),
+    ('Your cover', 'Pick a picture or video and how it sits in the frame.'),
     ('Extras', 'Make it a proper music video.'),
     ('Publish', 'Make the video, then slide it to YouTube.'),
   ];
@@ -58,6 +70,8 @@ class _WizardScreenState extends State<WizardScreen> {
   bool _rendering = false;
   double _progress = 0;
   String _stage = '';
+  String? _timeLeft;
+  final _eta = RenderEta();
 
   /// Free videos left today. Null until loaded from the phone.
   int? _remaining;
@@ -67,6 +81,7 @@ class _WizardScreenState extends State<WizardScreen> {
     super.initState();
     _refreshRemaining();
     _draft.loadStyle();
+    _loadCredit();
     _sync.addListener(_onSyncChanged);
     // Testers: one-time "thank you, Pro is free" surprise.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -95,6 +110,7 @@ class _WizardScreenState extends State<WizardScreen> {
     _sync.removeListener(_onSyncChanged);
     _pages.dispose();
     _draft.dispose();
+    _about.dispose();
     super.dispose();
   }
 
@@ -133,15 +149,33 @@ class _WizardScreenState extends State<WizardScreen> {
   }
 
   Future<void> _pickCover() async {
-    final file = await PickerService.pickImage();
-    if (file != null) _draft.setCover(file);
+    final file = await PickerService.pickCover();
+    if (file == null) return;
+    final ready = await _withStill(file);
+    if (ready != null) _draft.setCover(ready);
+  }
+
+  /// Videos need one still frame for previews. Null if it can't be read.
+  Future<PickedFile?> _withStill(PickedFile file) async {
+    if (!file.isVideo) return file;
+    _toast('Reading your video...');
+    final still = await VideoBackground.grabStill(file.path);
+    if (still == null) {
+      _toast('Couldn\'t read that video. Try another one.');
+      return null;
+    }
+    return file.withPreview(still);
   }
 
   void _openPaywall() => PaywallScreen.open(context);
 
+  /// Adds a photo, or a video clip when the background is video.
   Future<void> _addPhoto() async {
-    final file = await PickerService.pickImage();
-    if (file != null) _draft.addPhoto(file);
+    final video = _draft.isVideo;
+    final file = video ? await PickerService.pickVideo() : await PickerService.pickImage();
+    if (file == null) return;
+    final ready = await _withStill(file);
+    if (ready != null) _draft.addPhoto(ready);
   }
 
   Future<void> _render() async {
@@ -167,25 +201,75 @@ class _WizardScreenState extends State<WizardScreen> {
       }
     }
     final job = _draft.toJob(isPro: withPro);
+    _draft.setVideo(null);
+    final path = await _runRender(job);
+    if (path == null) return;
+    _lastJob = job;
+    if (!pro) {
+      await UsageLimit.recordVideo();
+      if (job.usesPro) await _trial.use();
+      await _refreshRemaining();
+    }
+    _draft.setVideo(path);
+  }
+
+  /// The job the current video was made with (the Shorts copy its look).
+  RenderJob? _lastJob;
+
+  /// Makes the Shorts version: same look, vertical, the chorus only.
+  /// Doesn't count as another video (it comes from the one just made).
+  Future<void> _renderShorts() async {
+    final job = _lastJob;
+    if (job == null) return;
+    final song = await FfmpegRunner.durationSeconds(job.audioPath);
+    final w = pickShortsWindow(lyricsText: _draft.lyricsText, lines: job.lyrics, songSeconds: song);
+    final shorts = job.asShorts(
+      start: w.start,
+      length: w.length,
+      lyrics: linesForShorts(job.lyrics, w.start, w.length),
+    );
+    final path = await _runRender(
+      shorts,
+      notification: 'Making your Shorts',
+      readyTitle: 'Your Shorts clip is ready 🎉',
+    );
+    if (path != null) _draft.setShorts(path);
+  }
+
+  /// Runs one render with progress on screen and in the notification.
+  /// Returns where the video was saved, or null if it failed or was cancelled.
+  Future<String?> _runRender(
+    RenderJob job, {
+    String notification = 'Making your video',
+    String readyTitle = 'Your video is ready 🎉',
+  }) async {
     setState(() {
       _rendering = true;
       _progress = 0;
       _stage = 'Starting';
+      _timeLeft = null;
     });
-    _draft.setVideo(null);
     // Ongoing notification so Android keeps the render going while the
     // user is in other apps (see BackgroundRender).
-    await BackgroundRender.start();
+    await BackgroundRender.start(title: notification);
+    // Keep the screen on while it renders: phones give an open app more
+    // speed, and lyric drawing needs the app on screen.
+    WakelockPlus.enable().ignore();
     var ok = false, cancelled = false;
+    String? made;
     try {
       final path = await _maker.make(
         job,
         onProgress: (p, stage) {
-          BackgroundRender.progress(p, stage);
+          // Time the main stage only (see RenderEta).
+          if (stage != _stage && stage == VideoMaker.mainStage) _eta.startStage(p);
+          final left = stage == VideoMaker.mainStage ? _eta.label(p) : null;
+          BackgroundRender.progress(p, left == null ? stage : '$stage · $left');
           if (mounted) {
             setState(() {
               _progress = p;
               _stage = stage;
+              _timeLeft = left;
             });
           }
         },
@@ -195,12 +279,7 @@ class _WizardScreenState extends State<WizardScreen> {
         ),
       );
       ok = true;
-      if (!pro) {
-        await UsageLimit.recordVideo();
-        if (job.usesPro) await _trial.use();
-        await _refreshRemaining();
-      }
-      _draft.setVideo(path);
+      made = path;
     } on VideoCancelled {
       cancelled = true;
       _toast('Cancelled.');
@@ -211,18 +290,105 @@ class _WizardScreenState extends State<WizardScreen> {
     } finally {
       // Not awaited: if the user is in another app, this waits for them
       // to come back before clearing the notification.
-      BackgroundRender.finish(ok: ok, cancelled: cancelled).ignore();
+      BackgroundRender.finish(ok: ok, cancelled: cancelled, okTitle: readyTitle).ignore();
+      WakelockPlus.disable().ignore();
       if (mounted) setState(() => _rendering = false);
     }
+    return made;
   }
 
-  Future<void> _publish() async {
-    final path = _draft.videoPath;
-    if (path != null) await ShareService.shareVideo(path, _draft.cleanTitle);
+  Future<void> _publish() => _share(_draft.videoPath, short: false);
+
+  /// Copies the description, then opens the share menu. The description
+  /// is the long one people lose when switching apps, so it's on the
+  /// clipboard ready to paste in YouTube.
+  Future<void> _share(String? path, {required bool short}) async {
+    if (path == null) return;
+    final text = _ytText(short: short);
+    await Clipboard.setData(ClipboardData(text: text.description));
+    _toast('Description copied. Paste it in YouTube.');
+    await ShareService.shareVideo(path, text.title);
+  }
+
+  /// Ready-made YouTube title, description and tags for this video.
+  YoutubeText _ytText({bool short = false}) => buildYoutubeText(
+    title: _draft.cleanTitle,
+    about: _about.text,
+    hasLyrics: _lastJob?.hasLyrics ?? _draft.lyrics.isNotEmpty,
+    short: short,
+    credit: _credit,
+  );
+
+  /// What the user wrote about the song, for the YouTube description.
+  final _about = TextEditingController();
+
+  /// Whether descriptions end with a line about the app. Remembered.
+  bool _credit = true;
+  static const _creditKey = 'yt_credit';
+
+  Future<void> _loadCredit() async {
+    final p = await SharedPreferences.getInstance();
+    if (mounted) setState(() => _credit = p.getBool(_creditKey) ?? true);
+  }
+
+  void _setCredit(bool v) {
+    setState(() => _credit = v);
+    SharedPreferences.getInstance().then((p) => p.setBool(_creditKey, v));
+  }
+
+  Future<void> _copy(String what, String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    _toast('$what copied.');
+  }
+
+  void _preview() => _watch(_draft.videoPath);
+
+  void _watch(String? path) {
+    if (path != null) VideoPreviewScreen.open(context, path);
+  }
+
+  bool _saving = false;
+
+  Future<void> _saveToPhone() => _save(_draft.videoPath);
+
+  Future<void> _save(String? path) async {
+    if (path == null || _saving) return;
+    _saving = true;
+    final problem = await GalleryService.saveVideo(path);
+    _saving = false;
+    _toast(problem ?? 'Saved to your Gallery (album "${GalleryService.album}").');
   }
 
   void _startOver() {
     _draft.reset();
+    _about.clear();
+    _lastJob = null;
+    setState(() => _progress = 0);
+    _goTo(0);
+  }
+
+  /// Asks before stopping a render, so a stray tap doesn't throw away
+  /// minutes of work.
+  Future<void> _confirmCancel() async {
+    final stop = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Stop making this video?'),
+        content: const Text('The progress so far will be lost and you\'ll have to start the video again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Stop')),
+          FilledButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep going')),
+        ],
+      ),
+    );
+    if (stop == true && _rendering) _maker.cancel();
+  }
+
+  /// Next song, same cover, layout, extras and style.
+  void _sameLook() {
+    _draft.resetKeepLook();
+    _about.clear();
+    _lastJob = null;
     setState(() => _progress = 0);
     _goTo(0);
   }
@@ -240,25 +406,25 @@ class _WizardScreenState extends State<WizardScreen> {
   /// No free Pro video left this week. Returns true = make it without the
   /// extras, false/null = don't make it now (they may have opened Pro).
   Future<bool?> _askPlainOrPro() => showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Free Pro video used'),
-          content: Text(
-            '${_trial.status}.\n\nMake this one as a normal picture video, or go Pro for lyrics, '
-            'styles and sound waves on every video.',
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Make it plain')),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx, false);
-                _openPaywall();
-              },
-              child: const Text('Go Pro'),
-            ),
-          ],
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Free Pro video used'),
+      content: Text(
+        '${_trial.status}.\n\nMake this one as a normal picture video, or go Pro for lyrics, '
+        'styles and sound waves on every video.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Make it plain')),
+        FilledButton(
+          onPressed: () {
+            Navigator.pop(ctx, false);
+            _openPaywall();
+          },
+          child: const Text('Go Pro'),
         ),
-      );
+      ],
+    ),
+  );
 
   void _showLimitReached() {
     if (!mounted) return;
@@ -370,21 +536,49 @@ class _WizardScreenState extends State<WizardScreen> {
           waveform: d.waveform,
           onWaveform: d.setWaveform,
           onLocked: _openPaywall,
-          extraTiles: [_slideshowTile(), _lyricsTile(), _zoomTile(), _titleCardTile(), _styleTile()],
+          extraTiles: [
+            _slideshowTile(),
+            _lyricsTile(),
+            if (!d.isVideo) _zoomTile(), // a video already moves
+            _titleCardTile(),
+            _styleTile(),
+          ],
         ),
         PublishStep(
           title: d.cleanTitle,
-          imagePath: d.cover?.path,
+          imagePath: d.cover?.stillPath,
           shape: d.shape,
           fit: d.fit,
           rendering: _rendering,
           progress: _progress,
           stage: _stage,
+          timeLeft: _rendering ? _timeLeft : null,
           videoReady: d.videoPath != null,
           onRender: _render,
-          onCancel: _maker.cancel,
+          onCancel: _confirmCancel,
           onPublish: _publish,
+          onPreview: _preview,
+          onSave: _saveToPhone,
           onStartOver: _startOver,
+          onSameLook: _sameLook,
+          cards: [
+            YoutubeTextCard(
+              text: _ytText(),
+              about: _about,
+              onAboutChanged: () => setState(() {}),
+              onCopy: _copy,
+              credit: _credit,
+              onCredit: _setCredit,
+            ),
+            if (_lastJob != null)
+              ShortsCard(
+                ready: d.shortsPath != null,
+                onMake: _renderShorts,
+                onWatch: () => _watch(d.shortsPath),
+                onSave: () => _save(d.shortsPath),
+                onShare: () => _share(d.shortsPath, short: true),
+              ),
+          ],
           remaining: _pro.isPro ? null : _remaining,
           extrasSummary: _extrasSummary(),
         ),
@@ -396,16 +590,20 @@ class _WizardScreenState extends State<WizardScreen> {
     final d = _draft;
     final locked = !_unlocked;
     return ExtraTile(
-      icon: Icons.collections_rounded,
-      title: 'Photo slideshow',
-      subtitle: d.images.length > 1
+      icon: d.isVideo ? Icons.video_library_rounded : Icons.collections_rounded,
+      title: d.isVideo ? 'More video clips' : 'Photo slideshow',
+      subtitle: d.isVideo
+          ? (d.images.length > 1
+                ? '${d.images.length} clips play in order, like a music video'
+                : 'Add clips that play one after another')
+          : d.images.length > 1
           ? '${d.images.length} photos with smooth fades'
           : 'Add more photos that fade through the song',
       locked: locked,
       onTap: locked ? _openPaywall : _addPhoto,
       child: d.images.isEmpty
           ? null
-          : PhotoStrip(photos: d.images, max: VideoDraft.maxPhotos, onAdd: _addPhoto, onRemove: d.removePhoto),
+          : PhotoStrip(photos: d.images, max: VideoDraft.maxPhotos, onAdd: _addPhoto, onRemove: d.removePhoto, videos: d.isVideo),
     );
   }
 
@@ -474,33 +672,36 @@ class _WizardScreenState extends State<WizardScreen> {
     required String subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
+    bool free = false,
   }) {
-    final locked = !_unlocked;
+    final locked = !free && !_unlocked;
     return ExtraTile(
       icon: icon,
       title: title,
       subtitle: subtitle,
       locked: locked,
+      pro: !free,
       onTap: locked ? _openPaywall : () => onChanged(!value),
       trailing: Switch(value: value, onChanged: onChanged),
     );
   }
 
   Widget _zoomTile() => _switchTile(
-        icon: Icons.zoom_out_map_rounded,
-        title: 'Moving picture',
-        subtitle: 'Your picture slowly zooms in and out, like a film',
-        value: _draft.zoom,
-        onChanged: _draft.setZoom,
-      );
+    icon: Icons.zoom_out_map_rounded,
+    title: 'Moving picture',
+    subtitle: 'Your picture slowly zooms in and out, like a film',
+    value: _draft.zoom,
+    onChanged: _draft.setZoom,
+  );
 
   Widget _titleCardTile() => _switchTile(
-        icon: Icons.title_rounded,
-        title: 'Title card',
-        subtitle: 'Song name and artist fade in at the start',
-        value: _draft.titleCard,
-        onChanged: _draft.setTitleCard,
-      );
+    icon: Icons.title_rounded,
+    title: 'Title card',
+    subtitle: 'Song name and artist fade in at the start. Free!',
+    free: true,
+    value: _draft.titleCard,
+    onChanged: _draft.setTitleCard,
+  );
 
   /// Opens the style picker. Free users can browse and preview too.
   Widget _styleTile() {
@@ -527,11 +728,16 @@ class _WizardScreenState extends State<WizardScreen> {
 
   /// e.g. "Sound wave · 12 lyric lines" for the publish summary.
   String? _extrasSummary() {
-    if (!_unlocked) return null;
     final d = _draft;
+    if (!_unlocked) {
+      // Free users still get the free extras listed.
+      final free = [if (d.waveform) 'Sound wave', if (d.titleCard) 'Title card'];
+      return free.isEmpty ? null : free.join(' · ');
+    }
     final parts = [
       if (d.waveform) 'Sound wave',
-      if (d.images.length > 1) '${d.images.length} photos',
+      if (d.isVideo) d.images.length > 1 ? '${d.images.length} video clips' : 'Video background',
+      if (!d.isVideo && d.images.length > 1) '${d.images.length} photos',
       if (d.lyrics.isNotEmpty) '${d.lyrics.length} lyric lines',
       if (d.zoom) 'Moving picture',
       if (d.titleCard) 'Title card',

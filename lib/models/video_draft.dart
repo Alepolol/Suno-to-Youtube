@@ -60,9 +60,18 @@ class VideoDraft extends ChangeNotifier {
     return a == null ? '' : titleFromFileName(a.name);
   }
 
+  /// Where the Shorts version is, or null if not made (or out of date).
+  String? shortsPath;
+
   /// Any change means the old video is out of date.
   void _changed() {
     videoPath = null;
+    shortsPath = null;
+    notifyListeners();
+  }
+
+  void setShorts(String? path) {
+    shortsPath = path;
     notifyListeners();
   }
 
@@ -84,7 +93,12 @@ class VideoDraft extends ChangeNotifier {
     _changed();
   }
 
+  /// True when the background is video clips instead of photos.
+  bool get isVideo => cover?.isVideo ?? false;
+
   void setCover(PickedFile file) {
+    // Photos and videos don't mix: switching kind drops the extras.
+    if (images.isNotEmpty && images.first.isVideo != file.isVideo) images.removeRange(1, images.length);
     if (images.isEmpty) {
       images.add(file);
     } else {
@@ -95,6 +109,7 @@ class VideoDraft extends ChangeNotifier {
 
   void addPhoto(PickedFile file) {
     if (images.length >= maxPhotos) return;
+    if (file.isVideo != isVideo) return; // photos and videos don't mix
     images.add(file);
     _changed();
   }
@@ -147,6 +162,20 @@ class VideoDraft extends ChangeNotifier {
 
   void setVideo(String? path) {
     videoPath = path;
+    shortsPath = null; // a new main video means a new Shorts too
+    notifyListeners();
+  }
+
+  /// New song, same look: clears the song, its title and lyrics, keeps the
+  /// cover(s), layout, extras and style. For making a whole album in a row.
+  void resetKeepLook() {
+    audio = null;
+    title.clear();
+    lyrics = const [];
+    lyricsText = '';
+    embedded = null;
+    videoPath = null;
+    shortsPath = null;
     notifyListeners();
   }
 
@@ -160,19 +189,26 @@ class VideoDraft extends ChangeNotifier {
     lyricsText = '';
     embedded = null;
     videoPath = null;
+    shortsPath = null;
     notifyListeners();
   }
 
   /// The recipe for the video maker. Pro extras only apply if [isPro].
   RenderJob toJob({required bool isPro}) => RenderJob(
         audioPath: audio!.path,
-        imagePaths: isPro ? images.map((e) => e.path).toList() : [images.first.path],
+        imagePaths: isVideo
+            ? [images.first.stillPath] // sizes the frame; plain video = this still
+            : isPro
+                ? images.map((e) => e.path).toList()
+                : [images.first.path],
+        backgroundVideos: isVideo && isPro ? images.map((e) => e.path).toList() : const [],
         title: cleanTitle,
         shape: shape,
         fit: fit,
-        waveform: isPro && waveform,
-        zoom: isPro && zoom,
-        titleCard: isPro && titleCard,
+        // Sound wave and title card are free for everyone.
+        waveform: waveform,
+        zoom: isPro && zoom && !isVideo, // a video already moves
+        titleCard: titleCard,
         lyrics: isPro ? lyrics : const [],
         style: isPro ? style : const VideoStyle(),
       );

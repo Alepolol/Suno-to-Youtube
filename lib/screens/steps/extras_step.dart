@@ -58,9 +58,11 @@ class ExtrasStep extends StatelessWidget {
         ExtraTile(
           icon: Icons.graphic_eq_rounded,
           title: 'Sound wave',
-          subtitle: 'Animated wave that moves with your song',
-          locked: !isPro,
-          onTap: isPro ? () => onWaveform(!waveform) : onLocked,
+          subtitle: 'Animated wave that moves with your song. Free!',
+          // Free for everyone. Wave styles and colours stay Pro.
+          locked: false,
+          pro: false,
+          onTap: () => onWaveform(!waveform),
           trailing: Switch(value: waveform, onChanged: onWaveform),
         ),
         ...extraTiles,
