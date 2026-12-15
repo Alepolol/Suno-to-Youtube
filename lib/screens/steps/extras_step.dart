@@ -61,6 +61,7 @@ class ExtrasStep extends StatelessWidget {
           subtitle: 'Animated wave that moves with your song. Free!',
           // Free for everyone. Wave styles and colours stay Pro.
           locked: false,
+          pro: false,
           onTap: () => onWaveform(!waveform),
           trailing: Switch(value: waveform, onChanged: onWaveform),
         ),

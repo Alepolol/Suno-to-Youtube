@@ -17,7 +17,11 @@ class ExtraTile extends StatelessWidget {
     required this.onTap,
     this.trailing,
     this.child,
+    this.pro = true,
   });
+
+  /// Shows the PRO tag. False for the free extras (sound wave, title card).
+  final bool pro;
 
   final IconData icon;
   final String title;
@@ -62,8 +66,7 @@ class ExtraTile extends StatelessWidget {
                                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              const ProBadge(),
+                              if (pro) ...[const SizedBox(width: 8), const ProBadge()],
                             ],
                           ),
                           const SizedBox(height: 2),

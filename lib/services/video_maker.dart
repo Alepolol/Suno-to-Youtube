@@ -197,7 +197,8 @@ class VideoMaker {
   }
 
   Future<String> _outputPath(String title) async {
-    final dir = await getApplicationDocumentsDirectory();
+    // App "files" folder: the one our share code can hand to YouTube.
+    final dir = await getApplicationSupportDirectory();
     final folder = Directory('${dir.path}/videos');
     await folder.create(recursive: true);
     return '${folder.path}/${safeFileName(title)}.mp4';
