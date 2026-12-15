@@ -16,13 +16,13 @@ class YoutubeText {
 /// Writes the YouTube text for a song.
 ///
 /// [title] is the video title as typed in the app ("Song - Artist").
-/// [lyricsText] is the lyrics as pasted or read from Suno (section tags
-/// like [Verse] are removed, verse breaks kept). [hasLyrics] says whether
-/// the lyrics are actually on screen (adds "(Lyric Video)").
-/// [short] is for the Shorts version. [credit] adds one line about the app.
+/// [about] is what the user wrote about the song (optional). The lyrics
+/// are left out on purpose: they're already on screen in the video.
+/// [hasLyrics] adds "(Lyric Video)" to the title. [short] is for the
+/// Shorts version. [credit] adds one line about the app.
 YoutubeText buildYoutubeText({
   required String title,
-  String lyricsText = '',
+  String about = '',
   bool hasLyrics = false,
   bool short = false,
   bool credit = true,
@@ -38,26 +38,13 @@ YoutubeText buildYoutubeText({
   if (t.length > 100) t = t.substring(0, 100).trim();
 
   // --- Description (YouTube allows 5000 characters) ---
-  final d = StringBuffer(artist == null ? song : '$song by $artist');
-  final lyrics = cleanLyricsForDescription(lyricsText);
-  if (lyrics.isNotEmpty) {
-    d
-      ..writeln()
-      ..writeln()
-      ..writeln('Lyrics:')
-      ..write(lyrics);
-  }
-  d
-    ..writeln()
-    ..writeln()
-    ..write(hashtags(song: song, artist: artist, short: short));
-  if (credit) {
-    d
-      ..writeln()
-      ..writeln()
-      ..write('Video made with Suno to YouTube: $playLink');
-  }
-  var desc = d.toString();
+  final blocks = <String>[
+    artist == null ? song : '$song by $artist',
+    if (about.trim().isNotEmpty) about.trim(),
+    hashtags(song: song, artist: artist, short: short),
+    if (credit) 'Video made with Suno to YouTube: $playLink',
+  ];
+  var desc = blocks.join('\n\n');
   if (desc.length > 5000) desc = desc.substring(0, 5000);
 
   // --- Tags (YouTube allows about 500 characters in total) ---
@@ -83,25 +70,6 @@ YoutubeText buildYoutubeText({
   }
 
   return YoutubeText(title: t, description: desc, tags: kept.join(', '));
-}
-
-/// Lyrics without Suno's section tags or performance notes, keeping a
-/// blank line between verses, with no blank lines at the start or end.
-String cleanLyricsForDescription(String raw) {
-  final out = <String>[];
-  for (final line in raw.split('\n')) {
-    final isTag = RegExp(r'^\s*\[[^\]]*\]\s*$').hasMatch(line);
-    final clean = line.replaceAll(RegExp(r'\[[^\]]*\]|\([^)]*\)'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (clean.isEmpty || isTag) {
-      if (out.isNotEmpty && out.last.isNotEmpty) out.add(''); // verse break
-      continue;
-    }
-    out.add(clean);
-  }
-  while (out.isNotEmpty && out.last.isEmpty) {
-    out.removeLast();
-  }
-  return out.join('\n');
 }
 
 /// "#ThankYouAwak #OptimistB #Suno #AIMusic", plus #Shorts for Shorts.

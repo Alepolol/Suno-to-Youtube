@@ -9,12 +9,18 @@ class YoutubeTextCard extends StatelessWidget {
   const YoutubeTextCard({
     super.key,
     required this.text,
+    required this.about,
+    required this.onAboutChanged,
     required this.onCopy,
     required this.credit,
     required this.onCredit,
   });
 
   final YoutubeText text;
+
+  /// "About this song" box; what's typed goes into the description.
+  final TextEditingController about;
+  final VoidCallback onAboutChanged;
 
   /// (what was copied, the text) e.g. ('Title', 'Song - Artist').
   final void Function(String what, String text) onCopy;
@@ -42,6 +48,20 @@ class YoutubeTextCard extends StatelessWidget {
             style: TextStyle(color: Brand.muted, fontSize: 12),
           ),
           const SizedBox(height: 12),
+          TextField(
+            controller: about,
+            onChanged: (_) => onAboutChanged(),
+            minLines: 2,
+            maxLines: 5,
+            maxLength: 1000,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'About this song (optional)',
+              hintText: 'The story behind it, what it means to you...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 4),
           _CopyRow(label: 'Title', preview: text.title, onTap: () => onCopy('Title', text.title)),
           _CopyRow(
               label: 'Description',
