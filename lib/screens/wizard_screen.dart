@@ -13,6 +13,7 @@ import '../services/share_service.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
 import '../theme/brand.dart';
+import '../utils/render_eta.dart';
 import '../widgets/photo_strip.dart';
 import '../widgets/extra_tile.dart';
 import '../widgets/step_header.dart';
@@ -60,6 +61,8 @@ class _WizardScreenState extends State<WizardScreen> {
   bool _rendering = false;
   double _progress = 0;
   String _stage = '';
+  String? _timeLeft;
+  final _eta = RenderEta();
 
   /// Free videos left today. Null until loaded from the phone.
   int? _remaining;
@@ -173,6 +176,7 @@ class _WizardScreenState extends State<WizardScreen> {
       _rendering = true;
       _progress = 0;
       _stage = 'Starting';
+      _timeLeft = null;
     });
     _draft.setVideo(null);
     // Ongoing notification so Android keeps the render going while the
@@ -183,11 +187,15 @@ class _WizardScreenState extends State<WizardScreen> {
       final path = await _maker.make(
         job,
         onProgress: (p, stage) {
-          BackgroundRender.progress(p, stage);
+          // Time the main stage only (see RenderEta).
+          if (stage != _stage && stage == VideoMaker.mainStage) _eta.startStage(p);
+          final left = stage == VideoMaker.mainStage ? _eta.label(p) : null;
+          BackgroundRender.progress(p, left == null ? stage : '$stage · $left');
           if (mounted) {
             setState(() {
               _progress = p;
               _stage = stage;
+              _timeLeft = left;
             });
           }
         },
@@ -398,6 +406,7 @@ class _WizardScreenState extends State<WizardScreen> {
           rendering: _rendering,
           progress: _progress,
           stage: _stage,
+          timeLeft: _rendering ? _timeLeft : null,
           videoReady: d.videoPath != null,
           onRender: _render,
           onCancel: _maker.cancel,
@@ -494,8 +503,9 @@ class _WizardScreenState extends State<WizardScreen> {
     required String subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
+    bool free = false,
   }) {
-    final locked = !_unlocked;
+    final locked = !free && !_unlocked;
     return ExtraTile(
       icon: icon,
       title: title,
@@ -517,7 +527,8 @@ class _WizardScreenState extends State<WizardScreen> {
   Widget _titleCardTile() => _switchTile(
         icon: Icons.title_rounded,
         title: 'Title card',
-        subtitle: 'Song name and artist fade in at the start',
+        subtitle: 'Song name and artist fade in at the start. Free!',
+        free: true,
         value: _draft.titleCard,
         onChanged: _draft.setTitleCard,
       );
@@ -547,8 +558,12 @@ class _WizardScreenState extends State<WizardScreen> {
 
   /// e.g. "Sound wave · 12 lyric lines" for the publish summary.
   String? _extrasSummary() {
-    if (!_unlocked) return null;
     final d = _draft;
+    if (!_unlocked) {
+      // Free users still get the free extras listed.
+      final free = [if (d.waveform) 'Sound wave', if (d.titleCard) 'Title card'];
+      return free.isEmpty ? null : free.join(' · ');
+    }
     final parts = [
       if (d.waveform) 'Sound wave',
       if (d.images.length > 1) '${d.images.length} photos',

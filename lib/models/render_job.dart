@@ -28,13 +28,13 @@ class RenderJob {
   final VideoShape shape;
   final FitStyle fit;
 
-  /// Animated sound wave along the bottom (Pro).
+  /// Animated sound wave along the bottom (free; its styles are Pro).
   final bool waveform;
 
   /// Moving picture: slow zoom in and out (Pro).
   final bool zoom;
 
-  /// Song name + artist shown for the first seconds (Pro).
+  /// Song name + artist shown for the first seconds (free).
   final bool titleCard;
 
   /// Timed lyric lines (Pro). Empty = no lyrics.
@@ -47,7 +47,8 @@ class RenderJob {
   bool get hasLyrics => lyrics.isNotEmpty;
 
   /// Uses any Pro extra (for free users this spends a free Pro video).
-  bool get usesPro => waveform || hasLyrics || isSlideshow || zoom || titleCard;
+  /// Sound wave and title card are free, so they don't count.
+  bool get usesPro => hasLyrics || isSlideshow || zoom;
 
   /// Darken the parts of the picture that have the wave or lyrics on top.
   bool get shadeBottom => waveform || (hasLyrics && style.position == TextPosition.bottom);

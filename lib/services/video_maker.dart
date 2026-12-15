@@ -18,6 +18,8 @@ export 'render/ffmpeg_runner.dart' show VideoCancelled, VideoFailed;
 /// Step 2: lyric lines are drawn as transparent PNGs (if any).
 /// Step 3: the framed picture(s), song, waveform and lyrics become the video.
 class VideoMaker {
+  /// Progress label of the main (longest) stage.
+  static const mainStage = 'Making your video';
   FfmpegRunner _runner = FfmpegRunner();
 
   /// Builds the video and returns where it was saved.
@@ -90,7 +92,7 @@ class VideoMaker {
     }
 
     // Step 3: the main video. Counts as the remaining 90%.
-    const stage = 'Making your video';
+    const stage = mainStage;
     onProgress(0.1, stage);
     final outPath = await _outputPath(job.title);
     final args = buildMainCommand(

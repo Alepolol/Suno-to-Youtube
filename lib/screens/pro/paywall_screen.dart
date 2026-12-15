@@ -19,7 +19,6 @@ class PaywallScreen extends StatelessWidget {
   static const _features = [
     (Icons.lyrics_rounded, 'Lyric videos', 'Your lyrics on screen, timed to the song'),
     (Icons.collections_rounded, 'Photo slideshow', 'Up to 10 photos with smooth fades'),
-    (Icons.graphic_eq_rounded, 'Sound wave', 'Animated wave that moves with the music'),
     (Icons.palette_rounded, '20 styles + mix your own', 'Fonts, colours, wave styles and lyric animations'),
     (Icons.all_inclusive_rounded, 'Unlimited videos', 'No daily limit (free is ${UsageLimit.freePerDay}/day)'),
   ];

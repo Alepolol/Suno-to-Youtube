@@ -170,9 +170,10 @@ class VideoDraft extends ChangeNotifier {
         title: cleanTitle,
         shape: shape,
         fit: fit,
-        waveform: isPro && waveform,
+        // Sound wave and title card are free for everyone.
+        waveform: waveform,
         zoom: isPro && zoom,
-        titleCard: isPro && titleCard,
+        titleCard: titleCard,
         lyrics: isPro ? lyrics : const [],
         style: isPro ? style : const VideoStyle(),
       );
