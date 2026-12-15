@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../models/video_draft.dart';
 import '../services/background_render.dart';
@@ -250,6 +251,9 @@ class _WizardScreenState extends State<WizardScreen> {
     // Ongoing notification so Android keeps the render going while the
     // user is in other apps (see BackgroundRender).
     await BackgroundRender.start(title: notification);
+    // Keep the screen on while it renders: phones give an open app more
+    // speed, and lyric drawing needs the app on screen.
+    WakelockPlus.enable().ignore();
     var ok = false, cancelled = false;
     String? made;
     try {
@@ -286,6 +290,7 @@ class _WizardScreenState extends State<WizardScreen> {
       // Not awaited: if the user is in another app, this waits for them
       // to come back before clearing the notification.
       BackgroundRender.finish(ok: ok, cancelled: cancelled, okTitle: readyTitle).ignore();
+      WakelockPlus.disable().ignore();
       if (mounted) setState(() => _rendering = false);
     }
     return made;
@@ -355,6 +360,23 @@ class _WizardScreenState extends State<WizardScreen> {
     _lastJob = null;
     setState(() => _progress = 0);
     _goTo(0);
+  }
+
+  /// Asks before stopping a render, so a stray tap doesn't throw away
+  /// minutes of work.
+  Future<void> _confirmCancel() async {
+    final stop = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Stop making this video?'),
+        content: const Text('The progress so far will be lost and you\'ll have to start the video again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Stop')),
+          FilledButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep going')),
+        ],
+      ),
+    );
+    if (stop == true && _rendering) _maker.cancel();
   }
 
   /// Next song, same cover, layout, extras and style.
@@ -527,7 +549,7 @@ class _WizardScreenState extends State<WizardScreen> {
           timeLeft: _rendering ? _timeLeft : null,
           videoReady: d.videoPath != null,
           onRender: _render,
-          onCancel: _maker.cancel,
+          onCancel: _confirmCancel,
           onPublish: _publish,
           onPreview: _preview,
           onSave: _saveToPhone,
@@ -568,7 +590,7 @@ class _WizardScreenState extends State<WizardScreen> {
       onTap: locked ? _openPaywall : _addPhoto,
       child: d.images.isEmpty
           ? null
-          : PhotoStrip(photos: d.images, max: VideoDraft.maxPhotos, onAdd: _addPhoto, onRemove: d.removePhoto),
+          : PhotoStrip(photos: d.images, max: VideoDraft.maxPhotos, onAdd: _addPhoto, onRemove: d.removePhoto, videos: d.isVideo),
     );
   }
 
@@ -645,6 +667,7 @@ class _WizardScreenState extends State<WizardScreen> {
       title: title,
       subtitle: subtitle,
       locked: locked,
+      pro: !free,
       onTap: locked ? _openPaywall : () => onChanged(!value),
       trailing: Switch(value: value, onChanged: onChanged),
     );
