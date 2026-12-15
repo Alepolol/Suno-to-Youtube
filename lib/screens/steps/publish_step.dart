@@ -27,6 +27,8 @@ class PublishStep extends StatelessWidget {
     required this.onPreview,
     required this.onSave,
     required this.onStartOver,
+    required this.onSameLook,
+    this.cards = const [],
     required this.remaining,
     this.extrasSummary,
   });
@@ -47,6 +49,13 @@ class PublishStep extends StatelessWidget {
   final VoidCallback onRender;
   final VoidCallback onCancel;
   final Future<void> Function() onPublish;
+
+  /// New song, same cover, layout and style.
+  final VoidCallback onSameLook;
+
+  /// Shown under the publish slider once the video is ready
+  /// (YouTube text, Shorts version).
+  final List<Widget> cards;
 
   /// Watch the finished video before uploading it.
   final VoidCallback onPreview;
@@ -94,11 +103,12 @@ class PublishStep extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(color: Brand.muted, fontSize: 12),
           ),
+          for (final card in cards) ...[const SizedBox(height: 16), card],
           const SizedBox(height: 24),
           OutlinedButton.icon(
-            onPressed: onStartOver,
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Make another video'),
+            onPressed: onSameLook,
+            icon: const Icon(Icons.queue_music_rounded),
+            label: const Text('Next song, same look'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               foregroundColor: Colors.white,
@@ -106,6 +116,7 @@ class PublishStep extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
             ),
           ),
+          TextButton(onPressed: onStartOver, child: const Text('Start from scratch')),
         ] else ...[
           GradientButton(
             label: 'Make video',

@@ -22,6 +22,7 @@ void main() {
           onPreview: () => watched++,
           onSave: () => saved++,
           onStartOver: () {},
+          onSameLook: () {},
           remaining: null,
         ),
       ),

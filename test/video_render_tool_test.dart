@@ -18,6 +18,7 @@ import 'package:suno_to_youtube/services/render/video_background.dart';
 import 'package:suno_to_youtube/services/render/video_frame_filter.dart';
 import 'package:suno_to_youtube/utils/lyric_align.dart';
 import 'package:suno_to_youtube/utils/lyric_text.dart';
+import 'package:suno_to_youtube/utils/shorts_window.dart';
 
 void main() {
   final out = Platform.environment['RENDER_OUT'];
@@ -48,7 +49,8 @@ void main() {
     final offsets = [
       for (var i = 0; i < texts.length; i++) [for (final t in r.wordTimes[i]) t == null ? null : t - r.starts[i]],
     ];
-    final lines = timeLines(texts, r.starts, lastEnd: 221, wordOffsets: offsets).where((l) => l.start < 30).toList();
+    final all = timeLines(texts, r.starts, lastEnd: 221, wordOffsets: offsets);
+    final lines = all.where((l) => l.start < 30).toList();
 
     const w = 1080, h = 1920, fps = 30, secs = 30.0;
     final style = StylePreset.all.firstWhere((p) => p.name == 'Kinetic').style;
@@ -83,6 +85,20 @@ void main() {
     }
     File('$out/clips.txt').writeAsStringSync(buildClipPlaylist(clips, songSeconds: secs));
     await ff('B three clips (render)', main('$out/clips.txt', '[0:v]fps=$fps,setsar=1[p0]', true, '$out/B_three_clips.mp4'));
+    // C: Shorts version from a picture: 20s starting 40s into the song.
+    if (Platform.environment['SHORTS'] != null) {
+      final sl = linesForShorts(all, 40, 20);
+      final sdir = Directory('$out/shorts')..createSync(recursive: true);
+      final sov = await LyricPainter.paintAll(sl, style: style, width: w, height: h, folder: sdir.path, fps: 20, aboveWaveform: true);
+      final sblank = await LyricPainter.paintBlank(style: style, width: w, height: h, folder: sdir.path, aboveWaveform: true);
+      File('${sdir.path}/lyrics.txt').writeAsStringSync(buildLyricPlaylist(sov, blankPath: sblank, songSeconds: 20));
+      File('$out/shorts_lines.json').writeAsStringSync(jsonEncode([for (final l in sl) [l.text, l.start, l.end]]));
+      await ff('C shorts (render)', buildMainCommand(
+          framedImages: ['$out/still.png'], width: w, height: h, audioPath: '$out/song.mp3', audioStart: 40, seconds: 20, fps: 20,
+          waveform: true, waveStyle: style.wave, waveStart: style.theme.waveStart, waveEnd: style.theme.waveEnd,
+          lyricPlaylistPath: '${sdir.path}/lyrics.txt', lyricTop: lyricBand(h, aboveWaveform: true, position: style.position).top,
+          titleCardPath: title, fadeEdges: true, outPath: '$out/C_shorts.mp4'));
+    }
     File('$out/times.txt').writeAsStringSync(times.toString());
   }, skip: out == null ? 'set RENDER_OUT' : false, timeout: const Timeout(Duration(minutes: 10)));
 }

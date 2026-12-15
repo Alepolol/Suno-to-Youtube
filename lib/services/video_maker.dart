@@ -36,7 +36,7 @@ class VideoMaker {
   }) async {
     _runner = FfmpegRunner();
     final work = await _workFolder();
-    final seconds = await FfmpegRunner.durationSeconds(job.audioPath);
+    final seconds = job.clipSeconds ?? await FfmpegRunner.durationSeconds(job.audioPath);
     final lyrics = job.lyrics;
 
     // Step 1: frame every picture. Counts as the first 5% of progress.
@@ -101,12 +101,14 @@ class VideoMaker {
     // Step 3: the main video. Counts as the remaining 90%.
     const stage = mainStage;
     onProgress(0.1, stage);
-    final outPath = await _outputPath(job.title);
+    final outPath = await _outputPath(job.isShorts ? '${job.title} Shorts' : job.title);
     final args = buildMainCommand(
       framedImages: framed,
       width: w!,
       height: h!,
       audioPath: job.audioPath,
+      audioStart: job.audioStart,
+      fadeEdges: job.isShorts,
       seconds: seconds,
       fps: job.fps,
       waveform: job.waveform,
