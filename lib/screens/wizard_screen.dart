@@ -8,6 +8,7 @@ import '../services/pro_status.dart';
 import '../services/pro_trial.dart';
 import '../services/lyrics/embedded_lyrics.dart';
 import '../services/lyrics/lyrics_sync_job.dart';
+import '../services/gallery_service.dart';
 import '../services/share_service.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
@@ -18,6 +19,7 @@ import '../widgets/step_header.dart';
 import '../widgets/tester_thanks_sheet.dart';
 import '../widgets/wizard_bottom_bar.dart';
 import 'lyrics/lyrics_screen.dart';
+import 'preview/video_preview_screen.dart';
 import 'pro/paywall_screen.dart';
 import 'steps/cover_step.dart';
 import 'style/style_screen.dart';
@@ -221,6 +223,22 @@ class _WizardScreenState extends State<WizardScreen> {
     if (path != null) await ShareService.shareVideo(path, _draft.cleanTitle);
   }
 
+  void _preview() {
+    final path = _draft.videoPath;
+    if (path != null) VideoPreviewScreen.open(context, path);
+  }
+
+  bool _saving = false;
+
+  Future<void> _saveToPhone() async {
+    final path = _draft.videoPath;
+    if (path == null || _saving) return;
+    _saving = true;
+    final problem = await GalleryService.saveVideo(path);
+    _saving = false;
+    _toast(problem ?? 'Saved to your Gallery (album "${GalleryService.album}").');
+  }
+
   void _startOver() {
     _draft.reset();
     setState(() => _progress = 0);
@@ -384,6 +402,8 @@ class _WizardScreenState extends State<WizardScreen> {
           onRender: _render,
           onCancel: _maker.cancel,
           onPublish: _publish,
+          onPreview: _preview,
+          onSave: _saveToPhone,
           onStartOver: _startOver,
           remaining: _pro.isPro ? null : _remaining,
           extrasSummary: _extrasSummary(),

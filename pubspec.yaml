@@ -45,6 +45,8 @@ dependencies:
   in_app_purchase_android: ^0.5.5
   whisper_cpp_flutter_plus: ^0.5.1
   flutter_foreground_task: ^11.0.3
+  gal: ^3.0.1
+  video_player: ^2.14.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

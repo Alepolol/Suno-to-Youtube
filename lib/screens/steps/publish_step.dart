@@ -23,6 +23,8 @@ class PublishStep extends StatelessWidget {
     required this.onRender,
     required this.onCancel,
     required this.onPublish,
+    required this.onPreview,
+    required this.onSave,
     required this.onStartOver,
     required this.remaining,
     this.extrasSummary,
@@ -41,6 +43,12 @@ class PublishStep extends StatelessWidget {
   final VoidCallback onRender;
   final VoidCallback onCancel;
   final Future<void> Function() onPublish;
+
+  /// Watch the finished video before uploading it.
+  final VoidCallback onPreview;
+
+  /// Save a copy into the phone's gallery.
+  final VoidCallback onSave;
   final VoidCallback onStartOver;
 
   /// Free videos left today, or null while loading.
@@ -67,10 +75,18 @@ class PublishStep extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: _SmallButton(icon: Icons.play_arrow_rounded, label: 'Watch', onPressed: onPreview)),
+              const SizedBox(width: 10),
+              Expanded(child: _SmallButton(icon: Icons.download_rounded, label: 'Save to phone', onPressed: onSave)),
+            ],
+          ),
+          const SizedBox(height: 16),
           SlideToPublish(onSlide: onPublish),
           const SizedBox(height: 10),
           const Text(
-            'Pick YouTube in the menu that opens.',
+            'Pick YouTube in the menu that opens. Saved videos are in your Gallery too.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Brand.muted, fontSize: 12),
           ),
@@ -211,6 +227,28 @@ class _Progress extends StatelessWidget {
         ),
         TextButton(onPressed: onCancel, child: const Text('Cancel')),
       ],
+    );
+  }
+}
+
+class _SmallButton extends StatelessWidget {
+  const _SmallButton({required this.icon, required this.label, required this.onPressed});
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        foregroundColor: Colors.white,
+        side: const BorderSide(color: Brand.cardBorder),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      ),
     );
   }
 }

@@ -38,6 +38,11 @@ class _LyricSyncScreenState extends State<LyricSyncScreen> {
 
   bool _ready = false;
   bool _started = false;
+
+  /// True once we've started closing. The song ending and a tap on Done
+  /// can both try to close the screen at the same moment; closing twice
+  /// also closed the screens behind it and left the app on a blank page.
+  bool _closing = false;
   String? _error;
 
   /// Index of the line waiting for its tap.
@@ -104,7 +109,9 @@ class _LyricSyncScreenState extends State<LyricSyncScreen> {
 
   /// Last line ends now (or at the song's end if it already finished).
   void _finish() {
-    if (!mounted) return;
+    if (!mounted || _closing) return;
+    _closing = true;
+    _stateSub?.cancel();
     final songEnd = (_player.duration?.inMilliseconds ?? 0) / 1000.0;
     final lastEnd = _player.processingState == ProcessingState.completed ? songEnd : _now;
     final timed = timeLines(widget.lines, _starts, lastEnd: lastEnd);
