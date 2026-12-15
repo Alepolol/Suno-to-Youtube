@@ -60,9 +60,18 @@ class VideoDraft extends ChangeNotifier {
     return a == null ? '' : titleFromFileName(a.name);
   }
 
+  /// Where the Shorts version is, or null if not made (or out of date).
+  String? shortsPath;
+
   /// Any change means the old video is out of date.
   void _changed() {
     videoPath = null;
+    shortsPath = null;
+    notifyListeners();
+  }
+
+  void setShorts(String? path) {
+    shortsPath = path;
     notifyListeners();
   }
 
@@ -153,6 +162,20 @@ class VideoDraft extends ChangeNotifier {
 
   void setVideo(String? path) {
     videoPath = path;
+    shortsPath = null; // a new main video means a new Shorts too
+    notifyListeners();
+  }
+
+  /// New song, same look: clears the song, its title and lyrics, keeps the
+  /// cover(s), layout, extras and style. For making a whole album in a row.
+  void resetKeepLook() {
+    audio = null;
+    title.clear();
+    lyrics = const [];
+    lyricsText = '';
+    embedded = null;
+    videoPath = null;
+    shortsPath = null;
     notifyListeners();
   }
 
@@ -166,6 +189,7 @@ class VideoDraft extends ChangeNotifier {
     lyricsText = '';
     embedded = null;
     videoPath = null;
+    shortsPath = null;
     notifyListeners();
   }
 

@@ -95,6 +95,7 @@ List<String> buildMainCommand({
   String? videoFrameFilter,
   String? shadeMaskPath,
   bool backgroundIsPlaylist = false,
+  bool fadeEdges = false,
 }) {
   final args = <String>['-y'];
   // A background video (Pro) takes the place of the picture(s).
@@ -221,7 +222,13 @@ List<String> buildMainCommand({
     if (!moving) ...['-tune', 'stillimage'],
     '-crf', moving ? '22' : '20',
     '-r', '$fps',
-    ...audioArgs(audioPath),
+    // Shorts: a soft start and a 2 second fade at the end, since the clip
+    // cuts into the middle of the song (needs re-encoding the sound).
+    if (fadeEdges && seconds != null) ...[
+      '-af', 'afade=t=in:d=0.5,afade=t=out:st=${(seconds - 2).clamp(0, seconds).toStringAsFixed(2)}:d=2',
+      '-c:a', 'aac', '-b:a', '256k',
+    ] else
+      ...audioArgs(audioPath),
     // Stop exactly when the song ends.
     if (seconds != null) ...['-t', seconds.toStringAsFixed(3)] else '-shortest',
     '-movflags', '+faststart',

@@ -18,7 +18,34 @@ class RenderJob {
     this.lyrics = const [],
     this.style = const VideoStyle(),
     this.backgroundVideos = const [],
+    this.audioStart = 0,
+    this.clipSeconds,
+    this.isShorts = false,
   });
+
+  /// Shorts version: where in the song it starts, and how long it is.
+  /// Normal videos use the whole song (0 and null).
+  final double audioStart;
+  final double? clipSeconds;
+  final bool isShorts;
+
+  /// The same video as a vertical Shorts clip of part of the song.
+  RenderJob asShorts({required double start, required double length, required List<LyricLine> lyrics}) => RenderJob(
+        audioPath: audioPath,
+        imagePaths: imagePaths,
+        title: title,
+        shape: VideoShape.portrait,
+        fit: fit,
+        waveform: waveform,
+        zoom: zoom,
+        titleCard: titleCard,
+        lyrics: lyrics,
+        style: style,
+        backgroundVideos: backgroundVideos,
+        audioStart: start,
+        clipSeconds: length,
+        isShorts: true,
+      );
 
   final String audioPath;
 
