@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// data, which is fine for a free tier.
 class UsageLimit {
   /// Free videos per day. Pro users have no limit.
-  static const freePerDay = 5;
+  static const freePerDay = 3;
 
   static const _dayKey = 'usage_day';
   static const _countKey = 'usage_count';
@@ -38,5 +38,12 @@ class UsageLimit {
     final used = await usedToday();
     await prefs.setString(_dayKey, _today());
     await prefs.setInt(_countKey, used + 1);
+  }
+
+  /// Preview builds only: clear today's count, for testing.
+  static Future<void> reset() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_dayKey);
+    await prefs.remove(_countKey);
   }
 }

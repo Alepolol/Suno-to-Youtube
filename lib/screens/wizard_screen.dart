@@ -5,6 +5,9 @@ import '../models/video_draft.dart';
 import '../services/background_render.dart';
 import '../services/picker_service.dart';
 import '../services/pro_status.dart';
+import '../services/pro_trial.dart';
+import '../services/lyrics/embedded_lyrics.dart';
+import '../services/lyrics/lyrics_sync_job.dart';
 import '../services/share_service.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
@@ -45,6 +48,11 @@ class _WizardScreenState extends State<WizardScreen> {
   final _maker = VideoMaker();
   final _draft = VideoDraft();
   final _pro = ProStatus.instance;
+  final _trial = ProTrial.instance;
+  final _sync = LyricsSyncJob.instance;
+
+  /// Pro extras can be used: paid Pro, or a free Pro video is available.
+  bool get _unlocked => _pro.isPro || _trial.available;
 
   int _step = 0;
   bool _rendering = false;
@@ -59,6 +67,7 @@ class _WizardScreenState extends State<WizardScreen> {
     super.initState();
     _refreshRemaining();
     _draft.loadStyle();
+    _sync.addListener(_onSyncChanged);
     // Testers: one-time "thank you, Pro is free" surprise.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) TesterThanksSheet.maybeShow(context);
@@ -70,8 +79,20 @@ class _WizardScreenState extends State<WizardScreen> {
     if (mounted) setState(() => _remaining = left);
   }
 
+  /// Background AI sync finished: put good timings on the video right away.
+  /// Results that need fixing wait in the job (the lyrics tile says so).
+  void _onSyncChanged() {
+    final timed = _sync.timed;
+    if (_sync.running || timed == null || _sync.struggled) return;
+    if (_sync.audioPath != _draft.audio?.path) return;
+    _draft.setLyrics(_sync.text, timed);
+    _sync.clear();
+    if (mounted) _toast('Lyrics synced ✓ ${timed.length} lines');
+  }
+
   @override
   void dispose() {
+    _sync.removeListener(_onSyncChanged);
     _pages.dispose();
     _draft.dispose();
     super.dispose();
@@ -101,7 +122,14 @@ class _WizardScreenState extends State<WizardScreen> {
 
   Future<void> _pickAudio() async {
     final file = await PickerService.pickAudio();
-    if (file != null) _draft.setAudio(file);
+    if (file == null) return;
+    _sync.cancel();
+    _sync.clear();
+    _draft.setAudio(file);
+    // Suno puts the lyrics (and on newer files, their timing) inside the
+    // song. Read them now so the lyrics screen can fill itself in.
+    final found = await readEmbeddedLyrics(file.path);
+    if (_draft.audio?.path == file.path) _draft.setEmbedded(found);
   }
 
   Future<void> _pickCover() async {
@@ -118,11 +146,27 @@ class _WizardScreenState extends State<WizardScreen> {
 
   Future<void> _render() async {
     if (_draft.audio == null || _draft.cover == null) return;
+    if (_sync.running && _sync.audioPath == _draft.audio?.path) {
+      _toast('Lyrics are still syncing (${_sync.status}). Give it a moment.');
+      return;
+    }
     final pro = _pro.isPro;
     if (!pro && await UsageLimit.remainingToday() <= 0) {
       _showLimitReached();
       return;
     }
+    // Free user with Pro extras: spend a free Pro video, or ask what to do.
+    final wantsPro = _draft.toJob(isPro: true).usesPro;
+    var withPro = pro;
+    if (!pro && wantsPro) {
+      if (_trial.available) {
+        withPro = true;
+      } else {
+        final plain = await _askPlainOrPro();
+        if (plain != true) return; // went to Pro screen, or backed out
+      }
+    }
+    final job = _draft.toJob(isPro: withPro);
     setState(() {
       _rendering = true;
       _progress = 0;
@@ -135,7 +179,7 @@ class _WizardScreenState extends State<WizardScreen> {
     var ok = false, cancelled = false;
     try {
       final path = await _maker.make(
-        _draft.toJob(isPro: pro),
+        job,
         onProgress: (p, stage) {
           BackgroundRender.progress(p, stage);
           if (mounted) {
@@ -153,6 +197,7 @@ class _WizardScreenState extends State<WizardScreen> {
       ok = true;
       if (!pro) {
         await UsageLimit.recordVideo();
+        if (job.usesPro) await _trial.use();
         await _refreshRemaining();
       }
       _draft.setVideo(path);
@@ -192,6 +237,29 @@ class _WizardScreenState extends State<WizardScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
   }
 
+  /// No free Pro video left this week. Returns true = make it without the
+  /// extras, false/null = don't make it now (they may have opened Pro).
+  Future<bool?> _askPlainOrPro() => showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Free Pro video used'),
+          content: Text(
+            '${_trial.status}.\n\nMake this one as a normal picture video, or go Pro for lyrics, '
+            'styles and sound waves on every video.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Make it plain')),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx, false);
+                _openPaywall();
+              },
+              child: const Text('Go Pro'),
+            ),
+          ],
+        ),
+      );
+
   void _showLimitReached() {
     if (!mounted) return;
     showDialog<void>(
@@ -221,12 +289,20 @@ class _WizardScreenState extends State<WizardScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Something went wrong'),
-        content: SingleChildScrollView(child: SelectableText(details, style: const TextStyle(fontSize: 11))),
+        title: const Text("Your video couldn't be made"),
+        // Plain words for the user; the technical details are only copied
+        // (to send to us), never shown.
+        content: const Text(
+          'Please try again. If it keeps happening, try a different song file or picture, '
+          'or tap "Copy details" and send them to us so we can fix it.',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Clipboard.setData(ClipboardData(text: details)),
-            child: const Text('Copy error'),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: details));
+              _toast('Details copied');
+            },
+            child: const Text('Copy details'),
           ),
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
         ],
@@ -239,7 +315,7 @@ class _WizardScreenState extends State<WizardScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_draft, _pro]),
+      listenable: Listenable.merge([_draft, _pro, _trial, _sync]),
       builder: (context, _) {
         final header = _headers[_step];
         return PopScope(
@@ -289,11 +365,12 @@ class _WizardScreenState extends State<WizardScreen> {
         SongStep(audio: d.audio, titleController: d.title, onPick: _pickAudio, onCopyTitle: _copyTitle),
         CoverStep(image: d.cover, shape: d.shape, fit: d.fit, onPick: _pickCover, onShape: d.setShape, onFit: d.setFit),
         ExtrasStep(
-          isPro: _pro.isPro,
+          isPro: _unlocked,
+          trialNote: _pro.isPro ? null : _trial.status,
           waveform: d.waveform,
           onWaveform: d.setWaveform,
           onLocked: _openPaywall,
-          extraTiles: [_slideshowTile(), _lyricsTile(), _styleTile()],
+          extraTiles: [_slideshowTile(), _lyricsTile(), _zoomTile(), _titleCardTile(), _styleTile()],
         ),
         PublishStep(
           title: d.cleanTitle,
@@ -317,7 +394,7 @@ class _WizardScreenState extends State<WizardScreen> {
 
   Widget _slideshowTile() {
     final d = _draft;
-    final locked = !_pro.isPro;
+    final locked = !_unlocked;
     return ExtraTile(
       icon: Icons.collections_rounded,
       title: 'Photo slideshow',
@@ -340,25 +417,90 @@ class _WizardScreenState extends State<WizardScreen> {
       audioPath: audio.path,
       text: _draft.lyricsText,
       synced: _draft.lyrics,
+      embedded: _draft.embedded,
     );
-    if (result != null) _draft.setLyrics(result.text, result.lines);
+    if (result == null) return;
+    _draft.setLyrics(result.text, result.lines);
+    if (result.syncing) _toast('AI is syncing your lyrics in the background. Carry on!');
   }
 
   Widget _lyricsTile() {
-    final n = _draft.lyrics.length;
-    final locked = !_pro.isPro;
+    final d = _draft;
+    final n = d.lyrics.length;
+    final locked = !_unlocked;
+    final mine = _sync.audioPath == d.audio?.path;
+    final syncing = _sync.running && mine;
+    final needsHelp = !_sync.running && mine && (_sync.struggled || _sync.error != null);
+
+    final String subtitle;
+    Widget trailing;
+    if (syncing) {
+      subtitle = _sync.status;
+      trailing = SizedBox(
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(strokeWidth: 2.5, value: _sync.fraction, color: Brand.sunoOrange),
+      );
+    } else if (needsHelp) {
+      subtitle = 'The AI needs your help with this song · tap to fix';
+      trailing = const Icon(Icons.error_outline_rounded, color: Brand.youtubeRed);
+    } else if (n > 0) {
+      subtitle = '$n lines synced · tap to edit';
+      trailing = const Icon(Icons.check_circle_rounded, color: Brand.sunoOrange);
+    } else if (d.embedded?.timed != null) {
+      subtitle = '✨ Lyrics + timing found in your Suno song · tap to add';
+      trailing = const Icon(Icons.chevron_right_rounded, color: Brand.sunoOrange);
+    } else if (d.embedded != null) {
+      subtitle = '✨ Lyrics found in your Suno song · tap to sync';
+      trailing = const Icon(Icons.chevron_right_rounded, color: Brand.sunoOrange);
+    } else {
+      subtitle = 'Paste lyrics and the AI times them to your song';
+      trailing = const Icon(Icons.chevron_right_rounded, color: Brand.muted);
+    }
     return ExtraTile(
       icon: Icons.lyrics_rounded,
       title: 'Lyric video',
-      subtitle: n > 0 ? '$n lines synced · tap to edit' : 'Paste lyrics and tap along to time them',
+      subtitle: subtitle,
       locked: locked,
       onTap: locked ? _openPaywall : _openLyrics,
-      trailing: Icon(
-        n > 0 ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
-        color: n > 0 ? Brand.sunoOrange : Brand.muted,
-      ),
+      trailing: trailing,
     );
   }
+
+  /// An on/off Pro extra (moving picture, title card).
+  Widget _switchTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final locked = !_unlocked;
+    return ExtraTile(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      locked: locked,
+      onTap: locked ? _openPaywall : () => onChanged(!value),
+      trailing: Switch(value: value, onChanged: onChanged),
+    );
+  }
+
+  Widget _zoomTile() => _switchTile(
+        icon: Icons.zoom_out_map_rounded,
+        title: 'Moving picture',
+        subtitle: 'Your picture slowly zooms in and out, like a film',
+        value: _draft.zoom,
+        onChanged: _draft.setZoom,
+      );
+
+  Widget _titleCardTile() => _switchTile(
+        icon: Icons.title_rounded,
+        title: 'Title card',
+        subtitle: 'Song name and artist fade in at the start',
+        value: _draft.titleCard,
+        onChanged: _draft.setTitleCard,
+      );
 
   /// Opens the style picker. Free users can browse and preview too.
   Widget _styleTile() {
@@ -368,12 +510,12 @@ class _WizardScreenState extends State<WizardScreen> {
     return ExtraTile(
       icon: Icons.palette_rounded,
       title: 'Style',
-      subtitle: !_pro.isPro
+      subtitle: !_unlocked
           ? '20 looks for your wave and lyrics · try them free'
           : usable
           ? '$name · tap to change'
           : '$name · styles your wave and lyrics',
-      locked: !_pro.isPro,
+      locked: !_unlocked,
       onTap: d.cover == null ? _needCover : () => StyleScreen.open(context, d),
       trailing: const Icon(Icons.chevron_right_rounded, color: Brand.muted),
     );
@@ -385,13 +527,16 @@ class _WizardScreenState extends State<WizardScreen> {
 
   /// e.g. "Sound wave · 12 lyric lines" for the publish summary.
   String? _extrasSummary() {
-    if (!_pro.isPro) return null;
+    if (!_unlocked) return null;
     final d = _draft;
     final parts = [
       if (d.waveform) 'Sound wave',
       if (d.images.length > 1) '${d.images.length} photos',
       if (d.lyrics.isNotEmpty) '${d.lyrics.length} lyric lines',
+      if (d.zoom) 'Moving picture',
+      if (d.titleCard) 'Title card',
       if (d.waveform || d.lyrics.isNotEmpty) StylePreset.nameFor(d.style) ?? 'Custom style',
+      if (!_pro.isPro && d.toJob(isPro: true).usesPro) '🎁 uses 1 free Pro video',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../../models/style/text_position.dart';
 import '../../models/style/wave_style.dart';
 import '../../utils/file_names.dart';
@@ -69,6 +70,9 @@ String buildLyricPlaylist(List<LyricOverlay> lyrics, {required String blankPath,
 /// and writes the final MP4.
 ///
 /// Pure text-building, no phone features, so it can be tested on a computer.
+/// How long the title card shows at the start (fade in + hold + fade out).
+const titleCardSeconds = 4.0;
+
 List<String> buildMainCommand({
   required List<String> framedImages,
   required int width,
@@ -83,6 +87,8 @@ List<String> buildMainCommand({
   int waveEnd = 0xFFFFFF,
   String? lyricPlaylistPath,
   int lyricTop = 0,
+  bool zoom = false,
+  String? titleCardPath,
   required String outPath,
   double crossfade = 1.0,
 }) {
@@ -91,17 +97,11 @@ List<String> buildMainCommand({
   final total = seconds ?? 0;
 
   // --- Inputs ------------------------------------------------------------
-  // Pictures first (inputs 0..n-1).
-  if (n == 1) {
-    args.addAll(['-loop', '1', '-framerate', '$fps', '-i', framedImages[0]]);
-  } else {
-    // Slideshow: each photo shows for an equal share of the song, plus
-    // a little extra that overlaps with the next photo for the crossfade.
-    final share = total > 0 ? total / n : 10.0;
-    for (final img in framedImages) {
-      final len = (share + crossfade).toStringAsFixed(3);
-      args.addAll(['-loop', '1', '-framerate', '$fps', '-t', len, '-i', img]);
-    }
+  // Pictures first (inputs 0..n-1). Each is read and decoded ONCE, then
+  // repeated in memory (see [_still]). Letting FFmpeg loop the file instead
+  // re-decodes the PNG for every frame, which made renders ~3x slower.
+  for (final img in framedImages) {
+    args.addAll(['-i', img]);
   }
   final audioIndex = n;
   if (audioStart > 0) args.addAll(['-ss', audioStart.toStringAsFixed(3)]);
@@ -110,21 +110,44 @@ List<String> buildMainCommand({
   if (lyricPlaylistPath != null) {
     args.addAll(['-f', 'concat', '-safe', '0', '-i', lyricPlaylistPath]);
   }
+  // Title card: shown for the first few seconds only.
+  final titleIndex = audioIndex + (lyricPlaylistPath != null ? 2 : 1);
+  if (titleCardPath != null) {
+    args.addAll(['-i', titleCardPath]);
+  }
 
   // --- Filter recipe -------------------------------------------------------
   final f = <String>[];
-  var current = '[0:v]';
+  var current = '[p0]';
 
-  if (n > 1) {
+  if (n == 1) {
+    // Forever; the video length (-t / -shortest) ends it.
+    f.add(_still(0, fps, null));
+  } else {
+    // Slideshow: each photo shows for an equal share of the song, plus
+    // a little extra that overlaps with the next photo for the crossfade.
     final share = total > 0 ? total / n : 10.0;
-    var prev = '[0:v]';
+    for (var k = 0; k < n; k++) {
+      f.add(_still(k, fps, share + crossfade));
+    }
+    var prev = '[p0]';
     for (var k = 1; k < n; k++) {
       final out = '[x$k]';
       final offset = (k * share).toStringAsFixed(3);
-      f.add('$prev[$k:v]xfade=transition=fade:duration=$crossfade:offset=$offset$out');
+      f.add('$prev[p$k]xfade=transition=fade:duration=$crossfade:offset=$offset$out');
       prev = out;
     }
     current = prev;
+  }
+
+  if (zoom) {
+    // Moving picture: the picture slowly zooms in and out ("breathing",
+    // 0% to 10% bigger, one cycle every 16 seconds). Re-scaling every frame
+    // and cropping back to size is cheap and steady; the smoother
+    // zoompan method was 3x slower in testing.
+    f.add("${current}scale=w='$width*(1.05+0.05*sin(2*PI*t/16))':h=-1:eval=frame:flags=bicubic,"
+        'crop=$width:$height,setsar=1[z0]');
+    current = '[z0]';
   }
 
   if (waveform) {
@@ -143,6 +166,15 @@ List<String> buildMainCommand({
     current = '[w0]';
   }
 
+  if (titleCardPath != null) {
+    // Fades in, stays, fades out. After that it simply stops showing.
+    final out = (titleCardSeconds - 0.6).toStringAsFixed(1);
+    f.add('[$titleIndex:v]format=rgba,loop=loop=${(titleCardSeconds * fps).round() - 1}:size=1,'
+        'setpts=N/$fps/TB,fade=t=in:st=0.3:d=0.6:alpha=1,fade=t=out:st=$out:d=0.6:alpha=1[tc]');
+    f.add('$current[tc]overlay=0:0:eof_action=pass[t0]');
+    current = '[t0]';
+  }
+
   if (lyricPlaylistPath != null) {
     f.add('[${audioIndex + 1}:v]fps=$fps,format=rgba[ly]');
     f.add('$current[ly]overlay=0:$lyricTop:eof_action=pass[l0]');
@@ -155,7 +187,7 @@ List<String> buildMainCommand({
   args.addAll(['-map', '[v]', '-map', '$audioIndex:a']);
 
   // --- Encoding ------------------------------------------------------------
-  final moving = waveform || n > 1;
+  final moving = waveform || n > 1 || zoom;
   args.addAll([
     '-c:v', 'libx264', '-preset', 'veryfast',
     // "stillimage" tuning only helps when the picture doesn't move.
@@ -177,4 +209,11 @@ List<String> audioArgs(String audioPath) {
   const copyable = {'mp3', 'm4a', 'aac'};
   if (copyable.contains(extensionOf(audioPath))) return ['-c:a', 'copy'];
   return ['-c:a', 'aac', '-b:a', '320k'];
+}
+
+/// Input [k] (one still picture) as a video stream [p<k>]: decoded once,
+/// then the frame is repeated [seconds] long (forever if null) at [fps].
+String _still(int k, int fps, double? seconds) {
+  final loops = seconds == null ? -1 : math.max(0, (seconds * fps).round() - 1);
+  return '[$k:v]loop=loop=$loops:size=1,setpts=N/$fps/TB,setsar=1[p$k]';
 }

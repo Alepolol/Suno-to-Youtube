@@ -71,3 +71,29 @@ Free users can try every style in the preview; they only go into the video with 
 a progress notification, then "Your video is ready, tap to publish". Users can switch apps; swiping
 the app closed still stops it. Service type is mediaProcessing (Android 15+) / dataSync (older).
 Play Console needs a foreground service declaration for these (App content > Foreground service permissions).
+
+## Free vs Pro
+
+| | Free | Pro |
+|---|---|---|
+| Videos | 3 a day | Unlimited |
+| Pro extras (lyrics, sound wave, slideshow, styles) | First 3 videos free, then 1 a week (counts toward the 3 a day) | Always |
+| Ads | Never | Never |
+
+- `lib/services/pro_trial.dart` the free Pro videos (3 to start, then weekly)
+- `lib/services/usage_limit.dart` the 3-a-day limit
+- `lib/config/edition.dart` the tester switch: Pro free for closed testers. Set false before production.
+- Preview builds ignore the tester switch so the free tier can be tested; the Pro screen there has a reset button.
+
+## Lyric video upgrades
+
+- Word-by-word timing: AI sync keeps when each word is sung (`LyricLine.words`, relative to the line start). `utils/word_times.dart` fills gaps.
+- Karaoke now follows the real word timing; new "Word by word" animation (Kinetic presets) with emphasised key words.
+- Moving picture: gentle breathing zoom (re-scale + crop per frame; zoompan was 3x slower).
+- Title card: song name + artist (split from the video title) fade in for the first 4 seconds.
+
+## Lyrics from the Suno file + background AI sync
+
+- `services/lyrics/embedded_lyrics.dart` reads lyrics Suno puts inside the song: the text (tag "lyrics"/"lyrics-eng", .mp3 and new .m4a) and line timings (subtitle track, new .m4a). Lyrics screen fills itself in; "Use Suno's timing" syncs instantly.
+- `services/lyrics/lyrics_sync_job.dart` runs the AI in the background with a progress notification; the Lyric video tile shows progress and the timings drop in when done.
+- The AI gets audio only (no tags/subtitles) and says plainly if it heard almost nothing, instead of guessing every line.

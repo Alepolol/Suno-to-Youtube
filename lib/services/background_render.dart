@@ -39,7 +39,11 @@ class BackgroundRender {
   /// Starts the notification. Asks for notification permission the first
   /// time (Android 13+). If refused, rendering still works; you just won't
   /// see the progress notification.
-  static Future<void> start() async {
+  static String _title = 'Making your video';
+
+  /// [title] e.g. "Making your video" or "Syncing your lyrics".
+  static Future<void> start({String title = 'Making your video'}) async {
+    _title = title;
     _lastPercent = -1;
     _lastStage = '';
     ReadyNotification.cancel().ignore(); // clear an old "ready" alert
@@ -51,7 +55,7 @@ class BackgroundRender {
       await FlutterForegroundTask.startService(
         serviceId: _id,
         serviceTypes: const [ForegroundServiceTypes.mediaProcessing, ForegroundServiceTypes.dataSync],
-        notificationTitle: 'Making your video',
+        notificationTitle: title,
         notificationText: 'Starting...',
         notificationIcon: const NotificationIcon(metaDataName: 'com.optimist.sunotoyoutube.render_icon'),
       );
@@ -66,20 +70,24 @@ class BackgroundRender {
     if (pct == _lastPercent && stage == _lastStage) return;
     _lastPercent = pct;
     _lastStage = stage;
-    FlutterForegroundTask.updateService(notificationTitle: 'Making your video · $pct%', notificationText: stage)
+    FlutterForegroundTask.updateService(notificationTitle: '$_title · $pct%', notificationText: stage)
         .ignore();
   }
 
   /// Ends the progress notification. If the user is in another app, a
   /// separate pop-up says the video is ready (or failed); tapping it opens
   /// the app. The pop-up clears itself once the app is opened.
-  static Future<void> finish({required bool ok, bool cancelled = false}) async {
+  static Future<void> finish({
+    required bool ok,
+    bool cancelled = false,
+    String okTitle = 'Your video is ready 🎉',
+    String okText = 'Tap to publish it to YouTube',
+    String failTitle = 'Your video could not be made',
+    String failText = 'Tap to open the app and try again',
+  }) async {
     await _stop();
     if (cancelled || AppForeground.isOnScreen) return;
-    await ReadyNotification.show(
-      ok ? 'Your video is ready 🎉' : 'Your video could not be made',
-      ok ? 'Tap to publish it to YouTube' : 'Tap to open the app and try again',
-    );
+    await ReadyNotification.show(ok ? okTitle : failTitle, ok ? okText : failText);
     await AppForeground.waitUntilOnScreen();
     await ReadyNotification.cancel();
   }

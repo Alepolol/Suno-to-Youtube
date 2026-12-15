@@ -17,6 +17,7 @@ class LyricReviewScreen extends StatefulWidget {
     required this.lines,
     required this.starts,
     required this.guessed,
+    this.wordOffsets,
   });
 
   final String audioPath;
@@ -24,12 +25,17 @@ class LyricReviewScreen extends StatefulWidget {
   final List<double> starts;
   final List<bool> guessed;
 
+  /// Per line, when each word is sung (seconds after the line's start).
+  /// Carried through untouched: nudging a line moves its words with it.
+  final List<List<double?>?>? wordOffsets;
+
   static Future<List<LyricLine>?> open(
     BuildContext context, {
     required String audioPath,
     required List<String> lines,
     required List<double> starts,
     List<bool>? guessed,
+    List<List<double?>?>? wordOffsets,
   }) {
     return Navigator.of(context).push(MaterialPageRoute<List<LyricLine>>(
       builder: (_) => LyricReviewScreen(
@@ -37,6 +43,7 @@ class LyricReviewScreen extends StatefulWidget {
         lines: lines,
         starts: starts,
         guessed: guessed ?? List.filled(lines.length, false),
+        wordOffsets: wordOffsets,
       ),
     ));
   }
@@ -114,7 +121,7 @@ class _LyricReviewScreenState extends State<LyricReviewScreen> {
 
   void _save() {
     final end = _songEnd > 0 ? _songEnd : _starts.last + 5;
-    Navigator.pop(context, timeLines(widget.lines, _starts, lastEnd: end));
+    Navigator.pop(context, timeLines(widget.lines, _starts, lastEnd: end, wordOffsets: widget.wordOffsets));
   }
 
   String _fmt(double s) {

@@ -1,23 +1,39 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/lyric_line.dart';
+import '../../services/lyrics/embedded_lyrics.dart';
+import '../../services/lyrics/lyrics_sync_job.dart';
 import '../../theme/brand.dart';
 import '../../utils/lyric_text.dart';
 import '../../widgets/gradient_button.dart';
-import 'auto_sync_screen.dart';
 import 'lyric_review_screen.dart';
 import 'lyric_sync_screen.dart';
 
 /// What the lyrics screens hand back to the app.
 class LyricsResult {
-  const LyricsResult(this.text, this.lines);
+  const LyricsResult(this.text, this.lines, {this.syncing = false});
   final String text;
   final List<LyricLine> lines;
+
+  /// The AI is syncing in the background; the lines arrive later.
+  final bool syncing;
 }
 
-/// Paste lyrics, then go sync them to the song.
+/// Paste lyrics (or use the ones inside the Suno file), then sync them.
+///
+/// Three ways to sync, best first:
+/// 1. Suno's own timing, if the song file has it: instant and exact.
+/// 2. AI: runs in the background, so you go straight back to the app.
+/// 3. Tapping along by hand.
 class LyricsScreen extends StatefulWidget {
-  const LyricsScreen({super.key, required this.audioPath, required this.initialText, required this.synced});
+  const LyricsScreen({
+    super.key,
+    required this.audioPath,
+    required this.initialText,
+    required this.synced,
+    this.embedded,
+  });
 
   final String audioPath;
   final String initialText;
@@ -25,14 +41,18 @@ class LyricsScreen extends StatefulWidget {
   /// Lines already synced earlier (to show the count / allow clearing).
   final List<LyricLine> synced;
 
+  /// Lyrics Suno put inside the song file, if any.
+  final EmbeddedLyrics? embedded;
+
   static Future<LyricsResult?> open(
     BuildContext context, {
     required String audioPath,
     required String text,
     required List<LyricLine> synced,
+    EmbeddedLyrics? embedded,
   }) {
     return Navigator.of(context).push(MaterialPageRoute<LyricsResult>(
-      builder: (_) => LyricsScreen(audioPath: audioPath, initialText: text, synced: synced),
+      builder: (_) => LyricsScreen(audioPath: audioPath, initialText: text, synced: synced, embedded: embedded),
     ));
   }
 
@@ -41,7 +61,10 @@ class LyricsScreen extends StatefulWidget {
 }
 
 class _LyricsScreenState extends State<LyricsScreen> {
-  late final _text = TextEditingController(text: widget.initialText);
+  late final _text = TextEditingController(
+    text: widget.initialText.trim().isNotEmpty ? widget.initialText : (widget.embedded?.text ?? ''),
+  );
+  final _job = LyricsSyncJob.instance;
 
   @override
   void dispose() {
@@ -50,6 +73,32 @@ class _LyricsScreenState extends State<LyricsScreen> {
   }
 
   List<String> get _lines => lyricLinesFrom(_text.text);
+
+  /// Suno's timing can be used only if the lyrics weren't edited.
+  List<LyricLine>? get _sunoTiming {
+    final timed = widget.embedded?.timed;
+    if (timed == null) return null;
+    final now = _lines;
+    if (now.length != timed.length) return null;
+    for (var i = 0; i < now.length; i++) {
+      if (now[i] != timed[i].text) return null;
+    }
+    return timed;
+  }
+
+  /// This song's AI result that needs fixing (struggled or failed).
+  bool get _aiNeedsHelp =>
+      !_job.running && _job.audioPath == widget.audioPath && (_job.struggled || _job.error != null);
+
+  void _useSuno() => _done(_sunoTiming!);
+
+  /// AI: starts in the background and goes straight back to the app.
+  void _autoSync() {
+    if (_lines.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    _job.start(audioPath: widget.audioPath, text: _text.text);
+    Navigator.pop(context, LyricsResult(_text.text, const [], syncing: true));
+  }
 
   /// Manual: tap along while the song plays.
   Future<void> _tapSync() async {
@@ -60,35 +109,20 @@ class _LyricsScreenState extends State<LyricsScreen> {
     if (timed != null) _done(timed);
   }
 
-  /// AI: listens to the song and times every line, then you check them.
-  Future<void> _autoSync() async {
-    final lines = _lines;
-    if (lines.isEmpty) return;
-    FocusScope.of(context).unfocus();
-    final result = await AutoSyncScreen.open(context, audioPath: widget.audioPath, lines: lines);
-    if (result == null || !mounted) return;
-
-    // If the AI heard too little, say so and offer tapping instead.
-    if (result.quality < 0.6) {
-      final useTap = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('The AI struggled with this song'),
-          content: Text('It only caught ${result.matchedLines} of ${lines.length} lines clearly. '
-              'You can check its guesses, or time the lyrics by tapping.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Check guesses')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Tap instead')),
-          ],
-        ),
-      );
-      if (useTap == true) return _tapSync();
-      if (useTap == null || !mounted) return;
-    }
-    if (!mounted) return;
+  /// Fix the AI's guesses line by line.
+  Future<void> _checkGuesses() async {
+    final r = _job.result;
+    if (r == null) return;
     final timed = await LyricReviewScreen.open(context,
-        audioPath: widget.audioPath, lines: lines, starts: result.starts, guessed: result.guessed);
-    if (timed != null) _done(timed);
+        audioPath: widget.audioPath,
+        lines: _job.lines,
+        starts: r.starts,
+        guessed: r.guessed,
+        wordOffsets: [for (final l in _job.timed ?? const <LyricLine>[]) l.words]);
+    if (timed != null) {
+      _job.clear();
+      _done(timed);
+    }
   }
 
   /// Re-open the review list for lyrics that were already timed.
@@ -97,7 +131,8 @@ class _LyricsScreenState extends State<LyricsScreen> {
     final timed = await LyricReviewScreen.open(context,
         audioPath: widget.audioPath,
         lines: [for (final l in synced) l.text],
-        starts: [for (final l in synced) l.start]);
+        starts: [for (final l in synced) l.start],
+        wordOffsets: [for (final l in synced) l.words]);
     if (timed != null) _done(timed);
   }
 
@@ -105,16 +140,22 @@ class _LyricsScreenState extends State<LyricsScreen> {
     if (mounted) Navigator.pop(context, LyricsResult(_text.text, timed));
   }
 
-  void _clear() => Navigator.pop(context, const LyricsResult('', []));
+  void _clear() {
+    _job.cancel();
+    _job.clear();
+    Navigator.pop(context, const LyricsResult('', []));
+  }
 
   @override
   Widget build(BuildContext context) {
     final count = _lines.length;
+    final suno = _sunoTiming;
+    final fromFile = widget.embedded != null && widget.initialText.trim().isEmpty;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Lyrics'),
         actions: [
-          if (widget.synced.isNotEmpty)
+          if (widget.synced.isNotEmpty || _job.running)
             TextButton(onPressed: _clear, child: const Text('Remove lyrics')),
         ],
       ),
@@ -124,9 +165,12 @@ class _LyricsScreenState extends State<LyricsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Paste your lyrics. Tags like [Verse 1] and notes like (softly) are removed automatically.',
-                style: TextStyle(color: Brand.muted),
+              if (_aiNeedsHelp) _helpBanner(),
+              Text(
+                fromFile
+                    ? '✨ Found the lyrics inside your Suno song. Edit them if you like.'
+                    : 'Paste your lyrics. Tags like [Verse 1] and notes like (softly) are removed automatically.',
+                style: TextStyle(color: fromFile ? Brand.sunoOrange : Brand.muted),
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -146,11 +190,32 @@ class _LyricsScreenState extends State<LyricsScreen> {
                 style: const TextStyle(color: Brand.muted, fontSize: 12),
               ),
               const SizedBox(height: 8),
-              GradientButton(
-                label: widget.synced.isEmpty ? 'Auto-sync with AI' : 'Auto-sync again',
-                icon: Icons.auto_awesome_rounded,
-                onPressed: count > 0 ? _autoSync : null,
-              ),
+              if (suno != null) ...[
+                GradientButton(
+                  label: "Use Suno's timing · instant",
+                  icon: Icons.bolt_rounded,
+                  onPressed: _useSuno,
+                ),
+                TextButton.icon(
+                  onPressed: count > 0 ? _autoSync : null,
+                  icon: const Icon(Icons.auto_awesome_rounded),
+                  label: const Text('Or AI sync (word by word)'),
+                ),
+              ] else
+                GradientButton(
+                  label: widget.synced.isEmpty ? 'Auto-sync with AI' : 'Auto-sync again',
+                  icon: Icons.auto_awesome_rounded,
+                  onPressed: count > 0 ? _autoSync : null,
+                ),
+              if (suno == null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Runs in the background. Carry on setting up your video.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Brand.muted, fontSize: 12),
+                  ),
+                ),
               Row(
                 children: [
                   Expanded(
@@ -173,6 +238,47 @@ class _LyricsScreenState extends State<LyricsScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Shown when the AI couldn't sync this song well.
+  Widget _helpBanner() {
+    final r = _job.result;
+    final msg = _job.error ??
+        'The AI only caught ${r?.matchedLines ?? 0} of ${_job.lines.length} lines clearly. '
+            'Check its guesses, or sync by tapping.';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Brand.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Brand.youtubeRed.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('The AI struggled with this song', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text(msg, style: const TextStyle(color: Brand.muted, fontSize: 13)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (_job.report.isNotEmpty)
+                TextButton(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: 'Suno to YouTube AI report\n${_job.report}'));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('AI report copied. Send it to the developer.')),
+                    );
+                  },
+                  child: const Text('Copy AI report'),
+                ),
+              if (r != null) TextButton(onPressed: _checkGuesses, child: const Text('Check guesses')),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -13,6 +13,7 @@ class ExtrasStep extends StatelessWidget {
     required this.onWaveform,
     required this.onLocked,
     this.extraTiles = const [],
+    this.trialNote,
   });
 
   final bool isPro;
@@ -25,11 +26,35 @@ class ExtrasStep extends StatelessWidget {
   /// Slideshow and lyrics tiles, added by later stages.
   final List<Widget> extraTiles;
 
+  /// Free users: how many free Pro videos they have (null for Pro).
+  final String? trialNote;
+
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
+        if (trialNote != null)
+          GestureDetector(
+            onTap: onLocked,
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Brand.sunoOrange.withValues(alpha: 0.6)),
+                color: Brand.sunoOrange.withValues(alpha: 0.08),
+              ),
+              child: Row(
+                children: [
+                  const Text('🎁', style: TextStyle(fontSize: 20)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(trialNote!, style: const TextStyle(fontWeight: FontWeight.w700))),
+                  const Text('Go Pro', style: TextStyle(color: Brand.sunoOrange, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+          ),
         ExtraTile(
           icon: Icons.graphic_eq_rounded,
           title: 'Sound wave',
