@@ -116,7 +116,7 @@ class VideoMaker {
       waveStart: job.style.theme.waveStart,
       waveEnd: job.style.theme.waveEnd,
       lyricPlaylistPath: playlist,
-      lyricTop: lyricBand(h, aboveWaveform: job.waveform, position: job.style.position).top,
+      lyricTop: lyricBand(h, aboveWaveform: job.waveform, position: job.style.position, lyricY: job.style.lyricY).top,
       zoom: job.zoom,
       titleCardPath: titleCard,
       outPath: outPath,

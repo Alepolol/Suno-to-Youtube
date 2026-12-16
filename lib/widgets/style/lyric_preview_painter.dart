@@ -15,7 +15,8 @@ class LyricPreviewPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final band = lyricBand(painter.frameHeight, aboveWaveform: painter.aboveWaveform, position: painter.style.position);
+    final band = lyricBand(painter.frameHeight,
+        aboveWaveform: painter.aboveWaveform, position: painter.style.position, lyricY: painter.style.lyricY);
     final scale = size.width / painter.width;
     canvas
       ..save()

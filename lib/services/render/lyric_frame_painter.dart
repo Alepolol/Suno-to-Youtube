@@ -21,7 +21,7 @@ class LyricFramePainter {
   final int frameHeight;
   final bool aboveWaveform;
 
-  int get bandHeight => lyricBand(frameHeight, aboveWaveform: aboveWaveform, position: style.position).height;
+  int get bandHeight => lyricBand(frameHeight, aboveWaveform: aboveWaveform, position: style.position, lyricY: style.lyricY).height;
 
   double get fontSize => math.min(width, frameHeight) * 0.06 * style.font.scale;
 
@@ -80,7 +80,8 @@ class LyricFramePainter {
     final painter = layout(spans);
     final band = bandHeight.toDouble();
     final margin = frameHeight * lyricMargin;
-    final dy = switch (style.position) {
+    // Dragged lyrics sit in the middle of their band.
+    final dy = switch (style.lyricY != null ? TextPosition.middle : style.position) {
       TextPosition.top => margin,
       TextPosition.middle => (band - painter.height) / 2,
       TextPosition.bottom => band - margin - painter.height,

@@ -85,9 +85,17 @@ class RenderJob {
   bool get usesPro => hasLyrics || isSlideshow || zoom || hasVideo;
 
   /// Darken the parts of the picture that have the wave or lyrics on top.
-  bool get shadeBottom => waveform || (hasLyrics && style.position == TextPosition.bottom);
-  bool get shadeTop => hasLyrics && style.position == TextPosition.top;
-  bool get shadeMiddle => hasLyrics && style.position == TextPosition.middle;
+  bool get shadeBottom => waveform || (hasLyrics && _lyricZone == TextPosition.bottom);
+  bool get shadeTop => hasLyrics && _lyricZone == TextPosition.top;
+  bool get shadeMiddle => hasLyrics && _lyricZone == TextPosition.middle;
+
+  /// Which part of the frame the lyrics are in (for the darkening behind
+  /// them). Dragged lyrics count as the zone they ended up in.
+  TextPosition get _lyricZone {
+    final y = style.lyricY;
+    if (y == null) return style.position;
+    return y < 0.35 ? TextPosition.top : (y > 0.62 ? TextPosition.bottom : TextPosition.middle);
+  }
 
   /// Pictures per second. A still image only needs 2; moving things need more.
   int get fps {

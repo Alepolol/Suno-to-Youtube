@@ -15,7 +15,13 @@ class VideoStyle {
     this.position = TextPosition.bottom,
     this.wave = WaveStyle.classic,
     this.themeId = 'white',
+    this.lyricY,
   });
+
+  /// Where the user dragged the lyrics, as a fraction of the video height
+  /// (0 = top edge, 1 = bottom edge, measured to the middle of the lyrics).
+  /// Null = use [position] (Top / Middle / Bottom).
+  final double? lyricY;
 
   final LyricFont font;
   final LyricEffect effect;
@@ -33,6 +39,8 @@ class VideoStyle {
     TextPosition? position,
     WaveStyle? wave,
     String? themeId,
+    double? lyricY,
+    bool resetLyricY = false,
   }) =>
       VideoStyle(
         font: font ?? this.font,
@@ -41,14 +49,18 @@ class VideoStyle {
         position: position ?? this.position,
         wave: wave ?? this.wave,
         themeId: themeId ?? this.themeId,
+        lyricY: resetLyricY ? null : (lyricY ?? this.lyricY),
       );
 
   /// Short text form, used to remember the last style between app opens.
-  String encode() => [font.name, effect.name, motion.name, position.name, wave.name, themeId].join('|');
+  String encode() => [
+        font.name, effect.name, motion.name, position.name, wave.name, themeId,
+        lyricY?.toStringAsFixed(3) ?? '',
+      ].join('|');
 
   static VideoStyle decode(String? s) {
     final p = s?.split('|') ?? const [];
-    if (p.length != 6) return const VideoStyle();
+    if (p.length != 6 && p.length != 7) return const VideoStyle();
     T pick<T extends Enum>(List<T> values, String name, T fallback) =>
         values.firstWhere((v) => v.name == name, orElse: () => fallback);
     return VideoStyle(
@@ -58,6 +70,7 @@ class VideoStyle {
       position: pick(TextPosition.values, p[3], TextPosition.bottom),
       wave: pick(WaveStyle.values, p[4], WaveStyle.classic),
       themeId: ColorTheme.byId(p[5]).id,
+      lyricY: p.length == 7 ? double.tryParse(p[6]) : null,
     );
   }
 
