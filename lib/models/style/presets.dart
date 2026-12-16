@@ -230,6 +230,46 @@ class StylePreset {
         themeId: 'white',
       ),
     ),
+    StylePreset(
+      'Neon Sign',
+      VideoStyle(font: LyricFont.neon, effect: LyricEffect.glow, motion: LyricMotion.fade,
+          position: TextPosition.middle, wave: WaveStyle.line, themeId: 'retro'),
+    ),
+    StylePreset(
+      'Groovy',
+      VideoStyle(font: LyricFont.groovy, effect: LyricEffect.shadow, motion: LyricMotion.kinetic,
+          wave: WaveStyle.peaks, themeId: 'sunset'),
+    ),
+    StylePreset(
+      'Arcade',
+      VideoStyle(font: LyricFont.pixel, effect: LyricEffect.box, motion: LyricMotion.typewriter,
+          position: TextPosition.middle, wave: WaveStyle.led, themeId: 'neon'),
+    ),
+    StylePreset(
+      'Magazine',
+      VideoStyle(font: LyricFont.elegant, effect: LyricEffect.shadow, motion: LyricMotion.slideUp,
+          position: TextPosition.top, wave: WaveStyle.line, themeId: 'gold'),
+    ),
+    StylePreset(
+      'Block Party',
+      VideoStyle(font: LyricFont.street, effect: LyricEffect.outline, motion: LyricMotion.pop,
+          wave: WaveStyle.bars, themeId: 'fire'),
+    ),
+    StylePreset(
+      'Playground',
+      VideoStyle(font: LyricFont.playful, effect: LyricEffect.outline, motion: LyricMotion.karaoke,
+          wave: WaveStyle.skyline, themeId: 'candy'),
+    ),
+    StylePreset(
+      'Notebook',
+      VideoStyle(font: LyricFont.brush, effect: LyricEffect.shadow, motion: LyricMotion.kinetic,
+          position: TextPosition.middle, wave: WaveStyle.line, themeId: 'forest'),
+    ),
+    StylePreset(
+      'Heavy',
+      VideoStyle(font: LyricFont.chunky, effect: LyricEffect.gradient, motion: LyricMotion.pop,
+          position: TextPosition.middle, wave: WaveStyle.classic, themeId: 'fire'),
+    ),
   ];
 
   /// The preset's name if [style] matches one, else null (a custom mix).

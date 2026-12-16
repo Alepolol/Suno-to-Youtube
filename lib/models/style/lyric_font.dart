@@ -8,7 +8,16 @@ enum LyricFont {
   comic('Comic', 'Bangers', 1.2, upper: true),
   retro('Retro', 'Righteous', 1.05),
   typewriter('Typewriter', 'SpecialElite', 1.1),
-  serif('Serif', 'DMSerifDisplay', 1.1);
+  serif('Serif', 'DMSerifDisplay', 1.1),
+  // Added Dec 2026 (new ones go at the END so saved styles keep working).
+  neon('Neon', 'Monoton', 0.75, upper: true),
+  groovy('Groovy', 'Lobster', 1.05),
+  pixel('Pixel', 'PressStart2P', 0.62),
+  elegant('Elegant', 'AbrilFatface', 1.0),
+  street('Street', 'Bungee', 0.85, upper: true),
+  playful('Playful', 'LilitaOne', 1.1),
+  brush('Brush', 'CaveatBrush', 1.2),
+  chunky('Chunky', 'RubikMonoOne', 0.78, upper: true);
 
   const LyricFont(this.label, this.family, this.scale, {this.upper = false});
 

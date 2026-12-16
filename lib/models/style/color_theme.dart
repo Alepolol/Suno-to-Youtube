@@ -39,6 +39,9 @@ class ColorTheme {
     ColorTheme('gold', 'Gold', text: 0xFFF8E1, accent: 0xFFC400, waveStart: 0xFFD740, waveEnd: 0xFF9100),
     ColorTheme('candy', 'Candy', text: 0xFFFFFF, accent: 0xEA80FC, waveStart: 0xFF80AB, waveEnd: 0x8C9EFF),
     ColorTheme('mono', 'Ink', text: 0x111111, accent: 0xFFFFFF, waveStart: 0xFFFFFF),
+    ColorTheme('retro', 'Retro', text: 0xFFFFFF, accent: 0xFF2E93, waveStart: 0x00F0FF, waveEnd: 0xFF2E93),
+    ColorTheme('forest', 'Forest', text: 0xF1F8E9, accent: 0x9CCC65, waveStart: 0xC5E1A5, waveEnd: 0x2E7D32),
+    ColorTheme('fire', 'Fire', text: 0xFFFDE7, accent: 0xFF3D00, waveStart: 0xFFEA00, waveEnd: 0xD50000),
   ];
 
   static ColorTheme byId(String id) => all.firstWhere((t) => t.id == id, orElse: () => all.first);
