@@ -21,7 +21,15 @@ class RenderJob {
     this.audioStart = 0,
     this.clipSeconds,
     this.isShorts = false,
+    this.albumTracks = const [],
+    this.albumSeconds = 0,
   });
+
+  /// Album mode: the songs to join, in order (empty = a single song).
+  /// [lyrics] then holds the song names shown as each one plays.
+  final List<String> albumTracks;
+  final double albumSeconds;
+  bool get isAlbum => albumTracks.isNotEmpty;
 
   /// Shorts version: where in the song it starts, and how long it is.
   /// Normal videos use the whole song (0 and null).

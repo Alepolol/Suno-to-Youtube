@@ -26,14 +26,17 @@ YoutubeText buildYoutubeText({
   bool hasLyrics = false,
   bool short = false,
   bool credit = true,
+  String tracklist = '',
 }) {
+  final album = tracklist.isNotEmpty;
   final parts = splitTitle(title);
   final song = parts.song.isEmpty ? title.trim() : parts.song;
   final artist = parts.artist;
 
   // --- Title (YouTube allows 100 characters) ---
   var t = title.trim().isEmpty ? song : title.trim();
-  if (hasLyrics && !t.toLowerCase().contains('lyric')) t = '$t (Lyric Video)';
+  if (album && !t.toLowerCase().contains('album')) t = '$t (Full Album)';
+  if (!album && hasLyrics && !t.toLowerCase().contains('lyric')) t = '$t (Lyric Video)';
   if (short) t = '$t #Shorts';
   if (t.length > 100) t = t.substring(0, 100).trim();
 
@@ -41,6 +44,7 @@ YoutubeText buildYoutubeText({
   final blocks = <String>[
     artist == null ? song : '$song by $artist',
     if (about.trim().isNotEmpty) about.trim(),
+    if (album) 'Tracklist:\n$tracklist',
     hashtags(song: song, artist: artist, short: short),
     if (credit) 'Video made with Suno to YouTube: $playLink',
   ];
@@ -55,7 +59,8 @@ YoutubeText buildYoutubeText({
     'suno',
     'suno ai',
     'ai music',
-    if (hasLyrics) ...['lyric video', '$song lyrics'],
+    if (album) ...['full album', '$song album'],
+    if (!album && hasLyrics) ...['lyric video', '$song lyrics'],
     if (short) 'shorts',
   ];
   final seen = <String>{};
