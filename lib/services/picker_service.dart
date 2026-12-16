@@ -22,6 +22,15 @@ class PickedFile {
 
 /// Opens the phone's file picker for songs and cover images.
 class PickerService {
+  /// Lets the user choose several songs at once (album mode).
+  static Future<List<PickedFile>> pickAudios() async {
+    final files = await FilePicker.pickFiles(type: FileType.audio);
+    return [
+      for (final f in files)
+        if (f.path != null) PickedFile(path: f.path!, name: f.name),
+    ];
+  }
+
   /// Lets the user choose a song (MP3, WAV, M4A...). Null if they cancel.
   static Future<PickedFile?> pickAudio() => _pick(FileType.audio);
 

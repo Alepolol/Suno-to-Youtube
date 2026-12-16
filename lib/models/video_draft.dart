@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/picker_service.dart';
 import '../utils/file_names.dart';
+import 'album_draft.dart';
 import 'frame_options.dart';
 import 'lyric_line.dart';
 import '../services/lyrics/embedded_lyrics.dart';
@@ -12,9 +13,31 @@ import 'style/video_style.dart';
 /// Every choice the user has made for the video they're building.
 /// Screens read from it and call its methods; it tells them when to redraw.
 class VideoDraft extends ChangeNotifier {
+  VideoDraft() {
+    album.addListener(_albumChanged);
+  }
+
   final title = TextEditingController();
 
   PickedFile? audio;
+
+  /// Album mode (several songs in one video). See AlbumDraft.
+  final album = AlbumDraft();
+
+  bool get isAlbum => album.on;
+
+  /// In album mode [audio] points at the first song, so the steps that
+  /// need "a song" still work; the real joined track is made at render.
+  void _albumChanged() {
+    final first = album.tracks.isEmpty ? null : album.tracks.first;
+    audio = first == null ? null : PickedFile(path: first.path, name: first.name);
+    lyrics = const [];
+    lyricsText = '';
+    embedded = null;
+    videoPath = null;
+    shortsPath = null;
+    notifyListeners();
+  }
 
   /// First photo is the cover. More photos (Pro) make a slideshow.
   final List<PickedFile> images = [];
@@ -169,6 +192,7 @@ class VideoDraft extends ChangeNotifier {
   /// New song, same look: clears the song, its title and lyrics, keeps the
   /// cover(s), layout, extras and style. For making a whole album in a row.
   void resetKeepLook() {
+    if (album.on) album.tracks.clear();
     audio = null;
     title.clear();
     lyrics = const [];
@@ -181,6 +205,7 @@ class VideoDraft extends ChangeNotifier {
 
   /// Clear everything for a brand-new video.
   void reset() {
+    album.clear();
     audio = null;
     images.clear();
     title.clear();
@@ -209,13 +234,18 @@ class VideoDraft extends ChangeNotifier {
         waveform: waveform,
         zoom: isPro && zoom && !isVideo, // a video already moves
         titleCard: titleCard,
-        lyrics: isPro ? lyrics : const [],
+        // Album: song names are drawn like lyrics (Pro).
+        lyrics: !isPro ? const [] : (isAlbum ? album.nameLines : lyrics),
         style: isPro ? style : const VideoStyle(),
+        albumTracks: isAlbum ? [for (final t in album.tracks) t.path] : const [],
+        albumSeconds: isAlbum ? album.seconds : 0,
       );
 
   @override
   void dispose() {
     title.dispose();
+    album.removeListener(_albumChanged);
+    album.dispose();
     super.dispose();
   }
 }

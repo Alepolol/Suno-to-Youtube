@@ -24,10 +24,16 @@ const lyricMargin = 0.025;
   int frameHeight, {
   required bool aboveWaveform,
   TextPosition position = TextPosition.bottom,
+  double? lyricY,
 }) {
   var h = (frameHeight * 0.26).round();
   if (h.isOdd) h += 1;
   final double top;
+  // Dragged by the user: centre the lyrics exactly there.
+  if (lyricY != null) {
+    top = frameHeight * lyricY - h / 2;
+    return (top: top.round().clamp(0, frameHeight - h), height: h);
+  }
   switch (position) {
     case TextPosition.top:
       top = frameHeight * 0.05;

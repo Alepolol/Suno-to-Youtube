@@ -48,7 +48,7 @@ class LyricPainter {
     required String folder,
     bool aboveWaveform = false,
   }) async {
-    final band = lyricBand(height, aboveWaveform: aboveWaveform, position: style.position).height;
+    final band = lyricBand(height, aboveWaveform: aboveWaveform, position: style.position, lyricY: style.lyricY).height;
     final recorder = ui.PictureRecorder();
     ui.Canvas(recorder, ui.Rect.fromLTWH(0, 0, width.toDouble(), band.toDouble()));
     final path = '$folder/lyric_blank.png';

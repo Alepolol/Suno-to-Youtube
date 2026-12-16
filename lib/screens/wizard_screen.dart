@@ -15,6 +15,8 @@ import '../services/gallery_service.dart';
 import '../services/share_service.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
+import '../models/album_track.dart';
+import '../utils/file_names.dart';
 import '../models/render_job.dart';
 import '../services/render/ffmpeg_runner.dart';
 import '../theme/brand.dart';
@@ -36,6 +38,7 @@ import 'style/style_screen.dart';
 import '../models/style/presets.dart';
 import 'steps/extras_step.dart';
 import 'steps/publish_step.dart';
+import 'steps/album_step.dart';
 import 'steps/song_step.dart';
 
 /// The whole app: four screens (song, cover, extras, publish), one at a time.
@@ -50,7 +53,7 @@ class WizardScreen extends StatefulWidget {
 
 class _WizardScreenState extends State<WizardScreen> {
   static const _headers = [
-    ('Your song', 'Pick the track you made on Suno.'),
+    ('Your song', 'Pick the track you made on Suno, or a whole album.'),
     ('Your cover', 'Pick a picture or video and how it sits in the frame.'),
     ('Extras', 'Make it a proper music video.'),
     ('Publish', 'Make the video, then slide it to YouTube.'),
@@ -117,7 +120,7 @@ class _WizardScreenState extends State<WizardScreen> {
   // ---------- moving between steps ----------
 
   bool get _canGoNext => switch (_step) {
-    0 => _draft.audio != null,
+    0 => _draft.isAlbum ? _draft.album.ready : _draft.audio != null,
     1 => _draft.cover != null,
     2 => true, // extras are optional
     _ => false,
@@ -146,6 +149,20 @@ class _WizardScreenState extends State<WizardScreen> {
     // song. Read them now so the lyrics screen can fill itself in.
     final found = await readEmbeddedLyrics(file.path);
     if (_draft.audio?.path == file.path) _draft.setEmbedded(found);
+  }
+
+  /// Album mode: pick several songs, read how long each one is, add them.
+  Future<void> _addAlbumSongs() async {
+    final files = await PickerService.pickAudios();
+    if (files.isEmpty) return;
+    _toast(files.length == 1 ? 'Reading the song...' : 'Reading ${files.length} songs...');
+    final tracks = <AlbumTrack>[];
+    for (final f in files) {
+      final s = await FfmpegRunner.durationSeconds(f.path);
+      if (s != null && s > 0) tracks.add(AlbumTrack(path: f.path, name: titleFromFileName(f.name), seconds: s));
+    }
+    if (tracks.length < files.length) _toast('Some files couldn\'t be read and were skipped.');
+    _draft.album.add(tracks);
   }
 
   Future<void> _pickCover() async {
@@ -230,8 +247,8 @@ class _WizardScreenState extends State<WizardScreen> {
     );
     final path = await _runRender(
       shorts,
-      notification: 'Making your Shorts',
-      readyTitle: 'Your Shorts clip is ready 🎉',
+      notification: 'Making your vertical clip',
+      readyTitle: 'Your vertical clip is ready 🎉',
     );
     if (path != null) _draft.setShorts(path);
   }
@@ -315,6 +332,7 @@ class _WizardScreenState extends State<WizardScreen> {
     title: _draft.cleanTitle,
     about: _about.text,
     hasLyrics: _lastJob?.hasLyrics ?? _draft.lyrics.isNotEmpty,
+    tracklist: _draft.isAlbum ? _draft.album.tracklist : '',
     short: short,
     credit: _credit,
   );
@@ -528,7 +546,19 @@ class _WizardScreenState extends State<WizardScreen> {
       // Only the buttons move between steps, so you can't swipe past one.
       physics: const NeverScrollableScrollPhysics(),
       children: [
-        SongStep(audio: d.audio, titleController: d.title, onPick: _pickAudio, onCopyTitle: _copyTitle),
+        SongStep(
+          audio: d.audio,
+          titleController: d.title,
+          onPick: _pickAudio,
+          onCopyTitle: _copyTitle,
+          albumMode: d.isAlbum,
+          onAlbumMode: (on) {
+            _sync.cancel();
+            _sync.clear();
+            d.album.setOn(on);
+          },
+          album: AlbumStep(album: d.album, titleController: d.title, onAdd: _addAlbumSongs),
+        ),
         CoverStep(image: d.cover, shape: d.shape, fit: d.fit, onPick: _pickCover, onShape: d.setShape, onFit: d.setFit),
         ExtrasStep(
           isPro: _unlocked,
@@ -538,7 +568,7 @@ class _WizardScreenState extends State<WizardScreen> {
           onLocked: _openPaywall,
           extraTiles: [
             _slideshowTile(),
-            _lyricsTile(),
+            if (d.isAlbum) _albumNamesTile() else _lyricsTile(),
             if (!d.isVideo) _zoomTile(), // a video already moves
             _titleCardTile(),
             _styleTile(),
@@ -570,7 +600,7 @@ class _WizardScreenState extends State<WizardScreen> {
               credit: _credit,
               onCredit: _setCredit,
             ),
-            if (_lastJob != null)
+            if (_lastJob != null && !_lastJob!.isAlbum)
               ShortsCard(
                 ready: d.shortsPath != null,
                 onMake: _renderShorts,
@@ -620,6 +650,18 @@ class _WizardScreenState extends State<WizardScreen> {
     if (result == null) return;
     _draft.setLyrics(result.text, result.lines);
     if (result.syncing) _toast('AI is syncing your lyrics in the background. Carry on!');
+  }
+
+  /// Album mode: each song's name on screen while it plays (Pro).
+  Widget _albumNamesTile() {
+    final a = _draft.album;
+    return _switchTile(
+      icon: Icons.queue_music_rounded,
+      title: 'Song names',
+      subtitle: 'Each song\'s name shows while it plays, in your lyric style',
+      value: a.showNames,
+      onChanged: a.setShowNames,
+    );
   }
 
   Widget _lyricsTile() {
@@ -731,10 +773,16 @@ class _WizardScreenState extends State<WizardScreen> {
     final d = _draft;
     if (!_unlocked) {
       // Free users still get the free extras listed.
-      final free = [if (d.waveform) 'Sound wave', if (d.titleCard) 'Title card'];
+      final free = [
+        if (d.isAlbum) 'Album: ${d.album.tracks.length} songs',
+        if (d.waveform) 'Sound wave',
+        if (d.titleCard) 'Title card',
+      ];
       return free.isEmpty ? null : free.join(' · ');
     }
     final parts = [
+      if (d.isAlbum) 'Album: ${d.album.tracks.length} songs',
+      if (d.isAlbum && d.album.showNames) 'Song names',
       if (d.waveform) 'Sound wave',
       if (d.isVideo) d.images.length > 1 ? '${d.images.length} video clips' : 'Video background',
       if (!d.isVideo && d.images.length > 1) '${d.images.length} photos',

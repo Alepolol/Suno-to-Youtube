@@ -10,6 +10,7 @@ import '../../models/style/video_style.dart';
 import '../../models/style/wave_style.dart';
 import '../../models/video_draft.dart';
 import '../../services/pro_status.dart';
+import '../../services/render/main_command.dart';
 import '../../services/pro_trial.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
@@ -58,6 +59,21 @@ class _StyleScreenState extends State<StyleScreen> {
 
   void _set(VideoStyle s) => d.setStyle(s);
 
+  /// After a drag: if the lyrics were let go close to Top, Middle or
+  /// Bottom, snap to that exact spot (so the usual positions stay easy).
+  void _snapLyrics(int frameHeight) {
+    final y = d.style.lyricY;
+    if (y == null) return;
+    for (final p in TextPosition.values) {
+      final band = lyricBand(frameHeight, aboveWaveform: d.waveform, position: p);
+      final centre = (band.top + band.height / 2) / frameHeight;
+      if ((y - centre).abs() < 0.04) {
+        _set(d.style.copyWith(position: p, resetLyricY: true));
+        return;
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -85,7 +101,14 @@ class _StyleScreenState extends State<StyleScreen> {
                         style: d.style,
                         waveform: d.waveform,
                         lyric: _lyric,
+                        onLyricDrag: (y) => _set(d.style.copyWith(lyricY: y)),
+                        onLyricDragEnd: () => _snapLyrics(size.$2),
                       ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: Text('Drag the preview up or down to move the lyrics',
+                          style: TextStyle(color: Brand.muted, fontSize: 12)),
                     ),
                     const Divider(height: 1, color: Brand.cardBorder),
                     Expanded(
@@ -185,7 +208,7 @@ class _StyleScreenState extends State<StyleScreen> {
         values: TextPosition.values,
         selected: s.position,
         chipOf: (p) => label(p.label),
-        onSelect: (v) => _set(s.copyWith(position: v)),
+        onSelect: (v) => _set(s.copyWith(position: v, resetLyricY: true)),
       ),
       ChoiceRow<WaveStyle>(
         label: 'Wave style',

@@ -21,7 +21,15 @@ class RenderJob {
     this.audioStart = 0,
     this.clipSeconds,
     this.isShorts = false,
+    this.albumTracks = const [],
+    this.albumSeconds = 0,
   });
+
+  /// Album mode: the songs to join, in order (empty = a single song).
+  /// [lyrics] then holds the song names shown as each one plays.
+  final List<String> albumTracks;
+  final double albumSeconds;
+  bool get isAlbum => albumTracks.isNotEmpty;
 
   /// Shorts version: where in the song it starts, and how long it is.
   /// Normal videos use the whole song (0 and null).
@@ -85,9 +93,17 @@ class RenderJob {
   bool get usesPro => hasLyrics || isSlideshow || zoom || hasVideo;
 
   /// Darken the parts of the picture that have the wave or lyrics on top.
-  bool get shadeBottom => waveform || (hasLyrics && style.position == TextPosition.bottom);
-  bool get shadeTop => hasLyrics && style.position == TextPosition.top;
-  bool get shadeMiddle => hasLyrics && style.position == TextPosition.middle;
+  bool get shadeBottom => waveform || (hasLyrics && _lyricZone == TextPosition.bottom);
+  bool get shadeTop => hasLyrics && _lyricZone == TextPosition.top;
+  bool get shadeMiddle => hasLyrics && _lyricZone == TextPosition.middle;
+
+  /// Which part of the frame the lyrics are in (for the darkening behind
+  /// them). Dragged lyrics count as the zone they ended up in.
+  TextPosition get _lyricZone {
+    final y = style.lyricY;
+    if (y == null) return style.position;
+    return y < 0.35 ? TextPosition.top : (y > 0.62 ? TextPosition.bottom : TextPosition.middle);
+  }
 
   /// Pictures per second. A still image only needs 2; moving things need more.
   int get fps {

@@ -28,7 +28,14 @@ class StylePreview extends StatefulWidget {
     required this.lyric,
     this.animate = true,
     this.cacheWidth = 900,
+    this.onLyricDrag,
+    this.onLyricDragEnd,
   });
+
+  /// Dragging up/down on the preview moves the lyrics. Gives the new
+  /// spot as a fraction of the height (0 top, 1 bottom). Null = no dragging.
+  final ValueChanged<double>? onLyricDrag;
+  final VoidCallback? onLyricDragEnd;
 
   final String imagePath;
   final (int, int) frameSize;
@@ -77,6 +84,13 @@ class _StylePreviewState extends State<StylePreview> with SingleTickerProviderSt
     return plan.lastWhere((f) => f.offset <= t, orElse: () => plan.first).state;
   }
 
+  /// Which part of the frame the lyrics sit in (dragged ones included).
+  static TextPosition _zone(VideoStyle s) {
+    final y = s.lyricY;
+    if (y == null) return s.position;
+    return y < 0.35 ? TextPosition.top : (y > 0.62 ? TextPosition.bottom : TextPosition.middle);
+  }
+
   @override
   Widget build(BuildContext context) {
     final (w, h) = widget.frameSize;
@@ -85,7 +99,7 @@ class _StylePreviewState extends State<StylePreview> with SingleTickerProviderSt
     final painter = LyricFramePainter(style: s, width: w, frameHeight: h, aboveWaveform: widget.waveform);
     Widget img(BoxFit fit) => Image.file(file, fit: fit, cacheWidth: widget.cacheWidth, gaplessPlayback: true);
 
-    return AspectRatio(
+    final preview = AspectRatio(
       aspectRatio: w / h,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(widget.animate ? 10 : 6),
@@ -99,9 +113,9 @@ class _StylePreviewState extends State<StylePreview> with SingleTickerProviderSt
               const ColoredBox(color: Colors.black),
             img(widget.fit == FitStyle.crop || !widget.animate ? BoxFit.cover : BoxFit.contain),
             // Shading behind the wave and lyrics (matches the renderer's).
-            if (widget.waveform || s.position == TextPosition.bottom) _shade(Alignment.bottomCenter),
-            if (s.position == TextPosition.top) _shade(Alignment.topCenter),
-            if (s.position == TextPosition.middle) const ColoredBox(color: Color(0x33000000)),
+            if (widget.waveform || _zone(s) == TextPosition.bottom) _shade(Alignment.bottomCenter),
+            if (_zone(s) == TextPosition.top) _shade(Alignment.topCenter),
+            if (_zone(s) == TextPosition.middle) const ColoredBox(color: Color(0x33000000)),
             AnimatedBuilder(
               animation: _clock,
               builder: (context, _) {
@@ -132,6 +146,20 @@ class _StylePreviewState extends State<StylePreview> with SingleTickerProviderSt
             ),
           ],
         ),
+      ),
+    );
+    final drag = widget.onLyricDrag;
+    if (drag == null) return preview;
+    return LayoutBuilder(
+      builder: (context, box) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: (d) {
+          final ctx = context.findRenderObject() as RenderBox?;
+          final height = ctx?.size.height ?? box.maxHeight;
+          if (height > 0) drag((d.localPosition.dy / height).clamp(0.08, 0.92));
+        },
+        onVerticalDragEnd: (_) => widget.onLyricDragEnd?.call(),
+        child: preview,
       ),
     );
   }

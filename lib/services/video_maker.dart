@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/render_job.dart';
 import '../utils/file_names.dart';
 import 'render/ffmpeg_runner.dart';
+import 'render/album_audio.dart';
 import 'render/frame_filter.dart';
 import 'render/video_background.dart';
 import 'render/video_frame_filter.dart';
@@ -36,7 +37,17 @@ class VideoMaker {
   }) async {
     _runner = FfmpegRunner();
     final work = await _workFolder();
-    final seconds = job.clipSeconds ?? await FfmpegRunner.durationSeconds(job.audioPath);
+    // Album: join the songs into one track first (see album_audio.dart).
+    var audioPath = job.audioPath;
+    if (job.isAlbum) {
+      audioPath = '$work/album.m4a';
+      final total = job.albumSeconds;
+      onProgress(0, 'Joining your songs');
+      await _runner.run(buildAlbumJoinCommand(job.albumTracks, audioPath), onTimeMs: (ms) {
+        if (total > 0) onProgress(0.03 * (ms / 1000 / total).clamp(0.0, 1.0), 'Joining your songs');
+      });
+    }
+    final seconds = job.clipSeconds ?? await FfmpegRunner.durationSeconds(audioPath);
     final lyrics = job.lyrics;
 
     // Step 1: frame every picture. Counts as the first 5% of progress.
@@ -106,7 +117,7 @@ class VideoMaker {
       framedImages: framed,
       width: w!,
       height: h!,
-      audioPath: job.audioPath,
+      audioPath: audioPath,
       audioStart: job.audioStart,
       fadeEdges: job.isShorts,
       seconds: seconds,
@@ -116,7 +127,7 @@ class VideoMaker {
       waveStart: job.style.theme.waveStart,
       waveEnd: job.style.theme.waveEnd,
       lyricPlaylistPath: playlist,
-      lyricTop: lyricBand(h, aboveWaveform: job.waveform, position: job.style.position).top,
+      lyricTop: lyricBand(h, aboveWaveform: job.waveform, position: job.style.position, lyricY: job.style.lyricY).top,
       zoom: job.zoom,
       titleCardPath: titleCard,
       outPath: outPath,

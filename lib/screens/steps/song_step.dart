@@ -12,7 +12,15 @@ class SongStep extends StatelessWidget {
     required this.titleController,
     required this.onPick,
     required this.onCopyTitle,
+    this.albumMode = false,
+    this.onAlbumMode,
+    this.album,
   });
+
+  /// Album mode: several songs in one video. [album] is the album screen.
+  final bool albumMode;
+  final ValueChanged<bool>? onAlbumMode;
+  final Widget? album;
 
   final PickedFile? audio;
   final TextEditingController titleController;
@@ -22,9 +30,26 @@ class SongStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final picked = audio;
+    final toggle = onAlbumMode == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, icon: Icon(Icons.music_note_rounded), label: Text('Single')),
+                ButtonSegment(value: true, icon: Icon(Icons.album_rounded), label: Text('Album')),
+              ],
+              selected: {albumMode},
+              onSelectionChanged: (v) => onAlbumMode!(v.first),
+            ),
+          );
+    if (albumMode && album != null) {
+      return Column(children: [?toggle, Expanded(child: album!)]);
+    }
     return ListView(
       padding: EdgeInsets.zero,
       children: [
+        ?toggle,
         PickTile(
           icon: Icons.music_note_rounded,
           title: picked?.name ?? 'Choose a song',
