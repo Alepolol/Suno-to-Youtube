@@ -230,8 +230,8 @@ class _WizardScreenState extends State<WizardScreen> {
     );
     final path = await _runRender(
       shorts,
-      notification: 'Making your Shorts',
-      readyTitle: 'Your Shorts clip is ready 🎉',
+      notification: 'Making your vertical clip',
+      readyTitle: 'Your vertical clip is ready 🎉',
     );
     if (path != null) _draft.setShorts(path);
   }
