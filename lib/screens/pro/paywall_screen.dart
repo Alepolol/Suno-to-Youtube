@@ -4,6 +4,7 @@ import '../../services/pro_status.dart';
 import '../../services/pro_trial.dart';
 import '../../services/usage_limit.dart';
 import '../../theme/brand.dart';
+import 'founder_section.dart';
 import '../../widgets/gradient_button.dart';
 import 'plan_picker.dart';
 
@@ -20,6 +21,7 @@ class PaywallScreen extends StatelessWidget {
     (Icons.lyrics_rounded, 'Lyric videos', 'Your lyrics on screen, timed to the song'),
     (Icons.collections_rounded, 'Photo slideshow', 'Up to 10 photos with smooth fades'),
     (Icons.video_library_rounded, 'Video backgrounds', 'Your clips play behind the song, like a music video'),
+    (Icons.album_rounded, 'Album mode', 'A whole album as one video, with YouTube timestamps'),
     (Icons.palette_rounded, '20 styles + mix your own', 'Fonts, colours, wave styles and lyric animations'),
     (Icons.all_inclusive_rounded, 'Unlimited videos', 'No daily limit (free is ${UsageLimit.freePerDay}/day)'),
   ];
@@ -42,6 +44,7 @@ class PaywallScreen extends StatelessWidget {
                 style: TextStyle(color: Brand.muted, fontSize: 15),
               ),
               const SizedBox(height: 24),
+              const FounderSection(),
               for (final f in _features) _FeatureRow(icon: f.$1, title: f.$2, subtitle: f.$3),
               const SizedBox(height: 24),
               const PlanPicker(),

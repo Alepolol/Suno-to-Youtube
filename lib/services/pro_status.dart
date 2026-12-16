@@ -19,18 +19,38 @@ class ProStatus extends ChangeNotifier {
   static const _cachedKey = 'pro_cached';
   static const _previewKey = 'preview_pro';
 
+  /// Founding testers keep Pro for life (see [isFounder]).
+  static const _founderKey = 'founding_tester';
+
+  /// Saved on every phone that saw the tester "Surprise!" sheet, which only
+  /// tester builds ever show. So it proves the phone ran a tester build.
+  static const _testerSheetKey = 'tester_thanks_seen_v1';
+
+  /// The code that unlocks founder Pro on a new phone or after a reinstall.
+  /// Compared without spaces/dashes and ignoring case.
+  static const founderCode = 'OPTIMIST-FOUNDER-67';
+
   bool _paid = false;
   bool _preview = false;
+  bool _founder = false;
+
+  /// A founding tester: used the app before launch, so Pro is free for life.
+  bool get isFounder => _founder;
 
   /// Testers get Pro free while kTesterEdition is on (see config/edition.dart).
   /// Preview builds skip that, so the free tier can be tried there (use the
   /// preview unlock button on the Pro screen to switch Pro on).
-  bool get isPro => (kTesterEdition && !kPreviewBuild) || _paid || _preview;
+  bool get isPro => (kTesterEdition && !kPreviewBuild) || _founder || _paid || _preview;
 
   /// Call once at app start, before billing checks with Google Play.
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _paid = prefs.getBool(_cachedKey) ?? false;
+    // Anyone opening a tester build becomes a founder, and so does anyone
+    // who already saw the tester sheet. Kept forever once set.
+    if (kTesterEdition && !kPreviewBuild) await prefs.setBool(_founderKey, true);
+    _founder = (prefs.getBool(_founderKey) ?? false) || (prefs.getBool(_testerSheetKey) ?? false);
+    if (_founder) await prefs.setBool(_founderKey, true);
     if (kPreviewBuild) _preview = prefs.getBool(_previewKey) ?? false;
     notifyListeners();
   }
@@ -54,4 +74,15 @@ class ProStatus extends ChangeNotifier {
   }
 
   bool get previewOn => _preview;
+
+  /// Unlocks founder Pro with the founder code. True if the code was right.
+  Future<bool> redeemFounderCode(String code) async {
+    String norm(String s) => s.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (norm(code) != norm(founderCode)) return false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_founderKey, true);
+    _founder = true;
+    notifyListeners();
+    return true;
+  }
 }

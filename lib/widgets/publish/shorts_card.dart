@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/brand.dart';
 
-/// The YouTube Shorts version: a vertical clip of the chorus, same look.
+/// The vertical clip: the chorus, same look, for Shorts, TikTok and Reels.
 /// Before it's made: one button. After: watch, save and share.
 class ShortsCard extends StatelessWidget {
   const ShortsCard({
@@ -33,19 +33,19 @@ class ShortsCard extends StatelessWidget {
             children: [
               Icon(Icons.smartphone_rounded, color: Brand.youtubeRed),
               SizedBox(width: 8),
-              Text('YouTube Shorts', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text('Vertical clip', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             ready
-                ? 'Your Shorts clip is ready.'
-                : 'A vertical clip of your chorus, about 45 seconds, with the same look. Shorts reach people who don\'t know you yet.',
+                ? 'Your vertical clip is ready. Post it to YouTube Shorts, TikTok or Reels.'
+                : 'Your chorus as a vertical clip, about 45 seconds, same look. For YouTube Shorts, TikTok and Reels, where new people find you.',
             style: const TextStyle(color: Brand.muted, fontSize: 12),
           ),
           const SizedBox(height: 12),
           if (!ready)
-            _Button(icon: Icons.bolt_rounded, label: 'Make Shorts version', onPressed: onMake, filled: true)
+            _Button(icon: Icons.bolt_rounded, label: 'Make vertical clip', onPressed: onMake, filled: true)
           else
             Row(
               children: [
