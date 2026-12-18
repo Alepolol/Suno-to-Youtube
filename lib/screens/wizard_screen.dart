@@ -264,8 +264,9 @@ class _WizardScreenState extends State<WizardScreen> {
       _rendering = true;
       _progress = 0;
       _stage = 'Starting';
-      _timeLeft = null;
+      _timeLeft = etaWorkingOut;
     });
+    _eta.start();
     // Ongoing notification so Android keeps the render going while the
     // user is in other apps (see BackgroundRender).
     await BackgroundRender.start(title: notification);
@@ -278,10 +279,11 @@ class _WizardScreenState extends State<WizardScreen> {
       final path = await _maker.make(
         job,
         onProgress: (p, stage) {
-          // Time the main stage only (see RenderEta).
+          // Rough guess from the start, sharper once the main stage runs (see RenderEta).
           if (stage != _stage && stage == VideoMaker.mainStage) _eta.startStage(p);
-          final left = stage == VideoMaker.mainStage ? _eta.label(p) : null;
-          BackgroundRender.progress(p, left == null ? stage : '$stage · $left');
+          final guess = _eta.label(p);
+          final left = guess ?? etaWorkingOut;
+          BackgroundRender.progress(p, guess == null ? stage : '$stage · $guess');
           if (mounted) {
             setState(() {
               _progress = p;

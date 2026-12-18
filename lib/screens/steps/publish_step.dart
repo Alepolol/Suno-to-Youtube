@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/frame_options.dart';
 import '../../services/usage_limit.dart';
+import '../../services/video_maker.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
+import '../../widgets/publish/rotating_stage.dart';
 import '../../widgets/slide_to_publish.dart';
 
 /// Step 3: summary, make the video, then slide to publish.
@@ -230,10 +232,10 @@ class _Progress extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          '${stage.isEmpty ? 'Making your video' : stage}... ${(progress * 100).round()}%',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+        RotatingStage(
+          stage: stage,
+          percent: (progress * 100).round(),
+          rotate: stage.isEmpty || stage == VideoMaker.mainStage,
         ),
         if (timeLeft != null) ...[
           const SizedBox(height: 4),
