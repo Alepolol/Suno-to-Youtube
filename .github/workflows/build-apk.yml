@@ -57,13 +57,6 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk suno-to-youtube-build-${{ github.run_number }}.apk
           cp build/app/outputs/bundle/release/app-release.aab suno-to-youtube-build-${{ github.run_number }}.aab
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: suno-to-youtube-apk
-          path: |
-            suno-to-youtube-build-${{ github.run_number }}.apk
-            suno-to-youtube-build-${{ github.run_number }}.aab
-
       # Reads the tester switch (lib/config/edition.dart) so the release
       # notes can warn while Pro is free for everyone.
       - name: Check tester switch
