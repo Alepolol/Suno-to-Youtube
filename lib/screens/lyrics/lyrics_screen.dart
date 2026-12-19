@@ -268,7 +268,7 @@ class _LyricsScreenState extends State<LyricsScreen> {
               if (_job.report.isNotEmpty)
                 TextButton(
                   onPressed: () {
-                    Clipboard.setData(ClipboardData(text: 'Suno to YouTube AI report\n${_job.report}'));
+                    Clipboard.setData(ClipboardData(text: 'OptiRender AI report\n${_job.report}'));
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('AI report copied. Send it to the developer.')),
                     );

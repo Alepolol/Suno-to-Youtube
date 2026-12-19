@@ -1,10 +1,10 @@
 import 'package:gal/gal.dart';
 
 /// Saves the finished video into the phone's gallery (album
-/// "Suno to YouTube"), so it can be uploaded later from YouTube, Gallery,
+/// "OptiRender"), so it can be uploaded later from YouTube, Gallery,
 /// a PC or anywhere else, and doesn't vanish if the share menu gets closed.
 class GalleryService {
-  static const album = 'Suno to YouTube';
+  static const album = 'OptiRender';
 
   /// Returns null when saved, or a friendly reason when it didn't work.
   static Future<String?> saveVideo(String path) async {

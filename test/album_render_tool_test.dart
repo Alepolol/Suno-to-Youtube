@@ -36,7 +36,7 @@ void main() {
     ];
     await ff(buildAlbumJoinCommand([for (final t in tracks) t.path], '$out/album.m4a'));
     final total = await dur('$out/album.m4a');
-    final style = StylePreset.all.firstWhere((p) => p.name == 'Suno Fire').style.copyWith(lyricY: 0.3);
+    final style = StylePreset.all.firstWhere((p) => p.name == 'Ember Fire').style.copyWith(lyricY: 0.3);
     final lines = songNameLines(tracks);
     final ov = await LyricPainter.paintAll(lines, style: style, width: 1080, height: 1920, folder: out!, fps: 20, aboveWaveform: true);
     final blank = await LyricPainter.paintBlank(style: style, width: 1080, height: 1920, folder: out, aboveWaveform: true);

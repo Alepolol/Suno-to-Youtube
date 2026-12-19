@@ -27,7 +27,7 @@ const _refWhite = 203.0;
 /// Builds the lookup table as .cube text. [size] points per colour channel.
 String buildHdrCube(HdrKind kind, {int size = 33}) {
   final b = StringBuffer()
-    ..writeln('TITLE "Suno to YouTube HDR fix"')
+    ..writeln('TITLE "OptiRender HDR fix"')
     ..writeln('LUT_3D_SIZE $size');
   // .cube order: red changes fastest, then green, then blue.
   for (var bi = 0; bi < size; bi++) {

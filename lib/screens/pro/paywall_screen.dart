@@ -37,7 +37,7 @@ class PaywallScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
-              const GradientText('Suno to YouTube Pro', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+              const GradientText('OptiRender Pro', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               const Text(
                 'Turn your songs into proper music videos.',

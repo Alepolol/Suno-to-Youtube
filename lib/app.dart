@@ -10,7 +10,7 @@ class SunoToYouTubeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Suno to YouTube',
+      title: 'OptiRender',
       debugShowCheckedModeBanner: false,
       theme: Brand.theme(),
       home: const WizardScreen(),

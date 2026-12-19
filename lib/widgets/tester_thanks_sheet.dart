@@ -58,7 +58,7 @@ class TesterThanksSheet extends StatelessWidget {
               const GradientText('Surprise!', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               const Text(
-                'Thank you for testing Suno to YouTube 🙏\n'
+                'Thank you for testing OptiRender 🙏\n'
                 'You\'re one of the people getting this app onto Google Play.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, height: 1.4),

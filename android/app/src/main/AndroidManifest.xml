@@ -14,7 +14,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <application
         android:requestLegacyExternalStorage="true"
-        android:label="Suno to YouTube"
+        android:label="OptiRender"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -46,7 +46,7 @@ YoutubeText buildYoutubeText({
     if (about.trim().isNotEmpty) about.trim(),
     if (album) 'Tracklist:\n$tracklist',
     hashtags(song: song, artist: artist, short: short),
-    if (credit) 'Video made with Suno to YouTube: $playLink',
+    if (credit) 'Video made with OptiRender: $playLink',
   ];
   var desc = blocks.join('\n\n');
   if (desc.length > 5000) desc = desc.substring(0, 5000);

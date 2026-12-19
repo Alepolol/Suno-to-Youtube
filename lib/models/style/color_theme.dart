@@ -32,7 +32,7 @@ class ColorTheme {
 
   static const all = [
     ColorTheme('white', 'Classic', text: 0xFFFFFF, accent: 0xFFD54F, waveStart: 0xFFFFFF),
-    ColorTheme('suno', 'Suno x YT', text: 0xFFFFFF, accent: 0xFF7A00, waveStart: 0xFF7A00, waveEnd: 0xFF0033),
+    ColorTheme('suno', 'Ember Red', text: 0xFFFFFF, accent: 0xFF7A00, waveStart: 0xFF7A00, waveEnd: 0xFF0033),
     ColorTheme('sunset', 'Sunset', text: 0xFFF3E0, accent: 0xFF4081, waveStart: 0xFF4081, waveEnd: 0xFFAB40),
     ColorTheme('ocean', 'Ocean', text: 0xFFFFFF, accent: 0x18FFFF, waveStart: 0x18FFFF, waveEnd: 0x2979FF),
     ColorTheme('neon', 'Neon', text: 0xFFFFFF, accent: 0x76FF03, waveStart: 0x76FF03, waveEnd: 0x00E5FF),

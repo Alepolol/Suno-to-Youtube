@@ -14,7 +14,7 @@ class StylePreset {
   static const all = [
     StylePreset('Original', VideoStyle()),
     StylePreset(
-      'Suno Fire',
+      'Ember Fire',
       VideoStyle(
         font: LyricFont.bold,
         effect: LyricEffect.glow,

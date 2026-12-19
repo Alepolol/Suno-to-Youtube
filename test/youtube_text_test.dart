@@ -7,7 +7,7 @@ void main() {
         title: 'Thank You Awak - Optimist B', about: 'For the one who stayed.  ', hasLyrics: true);
     expect(t.title, 'Thank You Awak - Optimist B (Lyric Video)');
     expect(t.description,
-        'Thank You Awak by Optimist B\n\nFor the one who stayed.\n\n#ThankYouAwak #OptimistB #Suno #AIMusic\n\nVideo made with Suno to YouTube: $playLink');
+        'Thank You Awak by Optimist B\n\nFor the one who stayed.\n\n#ThankYouAwak #OptimistB #Suno #AIMusic\n\nVideo made with OptiRender: $playLink');
     expect(t.tags, startsWith('Thank You Awak, Optimist B, Thank You Awak Optimist B, suno'));
     expect(t.tags, contains('lyric video'));
   });
