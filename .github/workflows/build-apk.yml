@@ -1,12 +1,12 @@
-# Builds the Android app in the cloud every time code is pushed to main.
+# Builds the Android app in the cloud, only when started by hand
+# (Actions tab > Build APK > Run workflow, then pick main or v2).
+# Pushing code does NOT build anymore, to save GitHub Actions minutes.
 # The finished APK appears under "Releases" on the repo page,
 # so you can download and install it straight from your phone.
 name: Build APK
 
 on:
-  push:
-    branches: [main, v2]
-  workflow_dispatch: # lets you start a build by hand from the Actions tab
+  workflow_dispatch:
 
 permissions:
   contents: write # needed to publish the APK as a Release
