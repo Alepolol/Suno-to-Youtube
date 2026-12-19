@@ -36,7 +36,7 @@ class FfmpegRunner {
           done.completeError(const VideoCancelled());
         } else {
           final logs = await session.getLogsAsString();
-          done.completeError(VideoFailed(_lastLines(logs)));
+          done.completeError(VideoFailed(lastLines(logs)));
         }
       },
       null,
@@ -79,9 +79,17 @@ class FfmpegRunner {
     return null;
   }
 
-  static String _lastLines(String logs) {
-    final lines = logs.trim().split('\n');
-    final start = lines.length > 12 ? lines.length - 12 : 0;
-    return lines.sublist(start).join('\n');
+  /// The end of FFmpeg's log, for the error screen. Harmless warnings that
+  /// repeat (like "Ignoring duplicate CLLI/COLL" from HDR phone videos) and
+  /// repeated lines are dropped first, so the real error isn't pushed off.
+  static String lastLines(String logs) {
+    final kept = <String>[];
+    for (final line in logs.trim().split('\n')) {
+      if (line.contains('Ignoring duplicate')) continue;
+      if (kept.isNotEmpty && kept.last == line) continue;
+      kept.add(line);
+    }
+    final start = kept.length > 12 ? kept.length - 12 : 0;
+    return kept.sublist(start).join('\n');
   }
 }

@@ -7,4 +7,4 @@
 /// MUST be set to false before sending the app to PRODUCTION, or everyone
 /// gets Pro for free. The GitHub release notes shout a warning while this
 /// is true, so it's hard to miss.
-const kTesterEdition = true;
+const kTesterEdition = false;

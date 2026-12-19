@@ -792,7 +792,9 @@ class _WizardScreenState extends State<WizardScreen> {
       if (d.zoom) 'Moving picture',
       if (d.titleCard) 'Title card',
       if (d.waveform || d.lyrics.isNotEmpty) StylePreset.nameFor(d.style) ?? 'Custom style',
-      if (!_pro.isPro && d.toJob(isPro: true).usesPro) '🎁 uses 1 free Pro video',
+      // Only once a song and cover are picked: toJob needs both.
+      if (!_pro.isPro && d.audio != null && d.images.isNotEmpty && d.toJob(isPro: true).usesPro)
+        '🎁 uses 1 free Pro video',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
