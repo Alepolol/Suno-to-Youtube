@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/pro_status.dart';
 import '../../services/pro_trial.dart';
+import '../../services/usage.dart';
 import '../../services/usage_limit.dart';
 import '../../theme/brand.dart';
 import 'founder_section.dart';
@@ -14,6 +15,7 @@ class PaywallScreen extends StatelessWidget {
   const PaywallScreen({super.key});
 
   static Future<void> open(BuildContext context) {
+    Usage.paywallOpened();
     return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PaywallScreen()));
   }
 

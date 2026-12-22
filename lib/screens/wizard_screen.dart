@@ -13,6 +13,7 @@ import '../services/lyrics/embedded_lyrics.dart';
 import '../services/lyrics/lyrics_sync_job.dart';
 import '../services/gallery_service.dart';
 import '../services/share_service.dart';
+import '../services/usage.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
 import '../models/album_track.dart';
@@ -130,6 +131,7 @@ class _WizardScreenState extends State<WizardScreen> {
   void _goTo(int step) {
     FocusScope.of(context).unfocus(); // hide the keyboard
     setState(() => _step = step);
+    Usage.step(step + 1);
     _pages.animateToPage(step, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
   }
 
@@ -204,6 +206,7 @@ class _WizardScreenState extends State<WizardScreen> {
     }
     final pro = _pro.isPro;
     if (!pro && await UsageLimit.remainingToday() <= 0) {
+      Usage.dailyLimitHit();
       _showLimitReached();
       return;
     }
@@ -268,6 +271,8 @@ class _WizardScreenState extends State<WizardScreen> {
       _timeLeft = etaWorkingOut;
     });
     _eta.start();
+    Usage.renderStarted(job);
+    final clock = Stopwatch()..start();
     // Ongoing notification so Android keeps the render going while the
     // user is in other apps (see BackgroundRender).
     await BackgroundRender.start(title: notification);
@@ -300,12 +305,16 @@ class _WizardScreenState extends State<WizardScreen> {
       );
       ok = true;
       made = path;
+      Usage.renderFinished(job, clock.elapsed);
     } on VideoCancelled {
       cancelled = true;
+      Usage.renderCancelled(job, _progress);
       _toast('Cancelled.');
     } on VideoFailed catch (e) {
+      Usage.renderFailed(job);
       _showError(e.details);
     } catch (e) {
+      Usage.renderFailed(job);
       _showError('$e');
     } finally {
       // Not awaited: if the user is in another app, this waits for them
@@ -325,6 +334,7 @@ class _WizardScreenState extends State<WizardScreen> {
   Future<void> _share(String? path, {required bool short}) async {
     if (path == null) return;
     final text = _ytText(short: short);
+    Usage.shared(vertical: short);
     await Clipboard.setData(ClipboardData(text: text.description));
     _toast('Description copied. Paste it in YouTube.');
     await ShareService.shareVideo(path, text.title);

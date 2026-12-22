@@ -5,6 +5,7 @@ import 'services/background_render.dart';
 import 'services/billing_service.dart';
 import 'services/pro_status.dart';
 import 'services/pro_trial.dart';
+import 'services/usage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,4 +15,6 @@ Future<void> main() async {
   runApp(const SunoToYouTubeApp());
   // Check with Google Play in the background; doesn't slow down startup.
   BillingService.instance.init();
+  // Usage counter: starts in the background, never delays the app.
+  Usage.init(pro: ProStatus.instance.isPro).ignore();
 }

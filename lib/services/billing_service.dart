@@ -5,6 +5,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'pro_status.dart';
+import 'usage.dart';
 
 /// One way to pay for Pro, e.g. monthly or yearly. Prices come from
 /// Google Play (set in Play Console), never hard-coded in the app.
@@ -99,6 +100,7 @@ class BillingService extends ChangeNotifier {
     error = null;
     buying = true;
     notifyListeners();
+    Usage.purchaseStarted(plan.period);
     final param = GooglePlayPurchaseParam(
       productDetails: plan.details,
       offerToken: plan.details.offerToken,
@@ -119,12 +121,16 @@ class BillingService extends ChangeNotifier {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           _sawActive = true;
+          if (p.status == PurchaseStatus.purchased) Usage.purchaseDone();
           await ProStatus.instance.setPaid(true);
+          Usage.setPro(true);
           buying = false;
         case PurchaseStatus.error:
           error = p.error?.message ?? 'Purchase failed.';
+          Usage.purchaseFailed();
           buying = false;
         case PurchaseStatus.canceled:
+          Usage.purchaseCancelled();
           buying = false;
         case PurchaseStatus.pending:
           break; // e.g. paying by cash at a shop: wait for it to clear
