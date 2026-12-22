@@ -75,7 +75,7 @@ class TesterThanksSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('As a thank you, Pro is on us. Free.',
+                    const Text('As a thank you, Pro is yours. Free, for life.',
                         style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                     const SizedBox(height: 12),
                     for (final g in _gifts)

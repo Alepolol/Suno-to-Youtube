@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suno_to_youtube/config/edition.dart';
 import 'package:suno_to_youtube/screens/pro/plan_picker.dart';
 import 'package:suno_to_youtube/services/billing_service.dart';
 import 'package:suno_to_youtube/services/pro_plan.dart';
@@ -97,6 +98,13 @@ void main() {
       }
 
       await show([launch, yearly, monthly]);
+      if (kTesterEdition) {
+        // Testers have Pro: no price or Subscribe button anywhere.
+        expect(find.textContaining('RM'), findsNothing);
+        expect(find.text('Subscribe'), findsNothing);
+        expect(find.textContaining('You have Pro'), findsOneWidget);
+        return;
+      }
       expect(find.text('RM25.00 first year'), findsOneWidget);
       expect(find.text('then RM50.00/year'), findsOneWidget);
       expect(find.text('50% off'), findsOneWidget);

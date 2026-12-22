@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suno_to_youtube/config/edition.dart';
 import 'package:suno_to_youtube/services/pro_status.dart';
 
 void main() {
@@ -41,5 +42,13 @@ void main() {
     await ProStatus.instance.load();
     expect(ProStatus.instance.isFounder, isFalse);
     expect(ProStatus.instance.isPro, isFalse);
-  });
+  }, skip: kTesterEdition ? 'tester edition: everyone is a founder' : false);
+
+  test('tester edition: a brand new joiner gets Pro for life', () async {
+    SharedPreferences.setMockInitialValues({});
+    await ProStatus.instance.load();
+    expect(ProStatus.instance.isPro, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('founding_tester'), isTrue); // what the paid edition reads
+  }, skip: kTesterEdition ? false : 'paid edition');
 }
