@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/style/presets.dart';
 import '../../services/pro_status.dart';
 import '../../services/pro_trial.dart';
 import '../../services/usage_limit.dart';
@@ -17,12 +18,12 @@ class PaywallScreen extends StatelessWidget {
     return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PaywallScreen()));
   }
 
-  static const _features = [
+  static final _features = [
     (Icons.lyrics_rounded, 'Lyric videos', 'Your lyrics on screen, timed to the song'),
     (Icons.collections_rounded, 'Photo slideshow', 'Up to 10 photos with smooth fades'),
     (Icons.video_library_rounded, 'Video backgrounds', 'Your clips play behind the song, like a music video'),
     (Icons.album_rounded, 'Album mode', 'A whole album as one video, with YouTube timestamps'),
-    (Icons.palette_rounded, '20 styles + mix your own', 'Fonts, colours, wave styles and lyric animations'),
+    (Icons.palette_rounded, '${StylePreset.all.length} styles + mix your own', 'Fonts, colours, wave styles and lyric animations'),
     (Icons.all_inclusive_rounded, 'Unlimited videos', 'No daily limit (free is ${UsageLimit.freePerDay}/day)'),
   ];
 

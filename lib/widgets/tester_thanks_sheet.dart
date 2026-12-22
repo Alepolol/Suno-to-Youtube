@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/edition.dart';
+import '../models/style/presets.dart';
 import '../theme/brand.dart';
 import 'gradient_button.dart';
 
@@ -12,9 +13,9 @@ class TesterThanksSheet extends StatelessWidget {
 
   static const _seenKey = 'tester_thanks_seen_v1';
 
-  static const _gifts = [
+  static final _gifts = [
     (Icons.lyrics_rounded, 'Lyric videos, synced by AI'),
-    (Icons.palette_rounded, '20 styles, or mix your own'),
+    (Icons.palette_rounded, '${StylePreset.all.length} styles, or mix your own'),
     (Icons.graphic_eq_rounded, 'Sound waves that move with your song'),
     (Icons.collections_rounded, 'Photo slideshows'),
     (Icons.all_inclusive_rounded, 'No daily limit'),

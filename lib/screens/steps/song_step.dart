@@ -53,7 +53,7 @@ class SongStep extends StatelessWidget {
         PickTile(
           icon: Icons.music_note_rounded,
           title: picked?.name ?? 'Choose a song',
-          subtitle: picked == null ? 'The MP3 you downloaded from Suno' : 'Tap to change',
+          subtitle: picked == null ? 'An MP3, M4A or WAV from your phone' : 'Tap to change',
           picked: picked != null,
           onTap: onPick,
         ),

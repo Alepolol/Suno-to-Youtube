@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/billing_service.dart';
+import '../../services/pro_plan.dart';
 import '../../services/pro_status.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
+import 'plan_card.dart';
 
 /// The buying part of the upgrade screen: monthly/yearly cards with
 /// Google Play's prices, a Subscribe button, and Restore.
@@ -41,10 +43,10 @@ class _PlanPickerState extends State<PlanPicker> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < plans.length; i++)
-              _PlanCard(
+              PlanCard(
                 plan: plans[i],
                 selected: i == sel,
-                saving: _savingText(plans, plans[i]),
+                badge: _badgeText(plans, plans[i]),
                 onTap: () => setState(() => _selected = i),
               ),
             const SizedBox(height: 16),
@@ -58,6 +60,14 @@ class _PlanPickerState extends State<PlanPicker> {
               Text(_billing.error!, textAlign: TextAlign.center, style: const TextStyle(color: Brand.youtubeRed)),
             ],
             TextButton(onPressed: _billing.refresh, child: const Text('Restore purchase')),
+            if (plans[sel].hasOffer) ...[
+              Text(
+                '${plans[sel].terms}. Renews automatically until you cancel.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 6),
+            ],
             const Text(
               'Billed through Google Play. Cancel anytime in Play Store > Payments & subscriptions.',
               textAlign: TextAlign.center,
@@ -69,63 +79,17 @@ class _PlanPickerState extends State<PlanPicker> {
     );
   }
 
-  /// "Save 33%" on the yearly card, worked out from Play's real prices.
-  String? _savingText(List<ProPlan> plans, ProPlan plan) {
+  /// "50% off" while a launch offer runs, or "Save 17%" on the yearly card.
+  /// Both are worked out from Play's real prices.
+  String? _badgeText(List<ProPlan> plans, ProPlan plan) {
+    if (plan.hasOffer) return '${plan.offerPercent}% off';
     if (!plan.isYearly) return null;
     final monthly = plans.where((p) => !p.isYearly).firstOrNull;
     if (monthly == null) return null;
-    final full = monthly.details.rawPrice * 12;
+    final full = monthly.priceMicros * 12;
     if (full <= 0) return null;
-    final pct = ((1 - plan.details.rawPrice / full) * 100).round();
+    final pct = ((1 - plan.priceMicros / full) * 100).round();
     return pct > 0 ? 'Save $pct%' : null;
-  }
-}
-
-class _PlanCard extends StatelessWidget {
-  const _PlanCard({required this.plan, required this.selected, required this.onTap, this.saving});
-  final ProPlan plan;
-  final bool selected;
-  final VoidCallback onTap;
-  final String? saving;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(1.5),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: selected ? Brand.gradient : null,
-        color: selected ? null : Brand.cardBorder,
-      ),
-      child: Material(
-        color: Brand.card,
-        borderRadius: BorderRadius.circular(17),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(17),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                    color: selected ? Brand.sunoOrange : Brand.muted),
-                const SizedBox(width: 12),
-                Expanded(child: Text(plan.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                if (saving != null)
-                  Container(
-                    margin: const EdgeInsets.only(right: 10),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(gradient: Brand.gradient, borderRadius: BorderRadius.circular(8)),
-                    child: Text(saving!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                  ),
-                Text('${plan.price} ${plan.perText}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

@@ -4,23 +4,8 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'pro_plan.dart';
 import 'pro_status.dart';
-
-/// One way to pay for Pro, e.g. monthly or yearly. Prices come from
-/// Google Play (set in Play Console), never hard-coded in the app.
-class ProPlan {
-  const ProPlan({required this.details, required this.basePlanId, required this.period});
-  final GooglePlayProductDetails details;
-  final String basePlanId;
-
-  /// "P1M" = monthly, "P1Y" = yearly.
-  final String period;
-
-  String get price => details.price;
-  bool get isYearly => period.contains('Y');
-  String get label => isYearly ? 'Yearly' : 'Monthly';
-  String get perText => isYearly ? '/ year' : '/ month';
-}
 
 /// Talks to Google Play: loads the Pro plans, buys, and restores.
 ///
@@ -64,19 +49,7 @@ class BillingService extends ChangeNotifier {
 
   Future<void> _loadPlans() async {
     final res = await _iap.queryProductDetails({productId});
-    final found = <ProPlan>[];
-    for (final p in res.productDetails.whereType<GooglePlayProductDetails>()) {
-      final i = p.subscriptionIndex;
-      final offers = p.productDetails.subscriptionOfferDetails;
-      if (i == null || offers == null) continue;
-      final offer = offers[i];
-      if (offer.offerId != null) continue; // skip special promo offers for now
-      final period = offer.pricingPhases.last.billingPeriod;
-      found.add(ProPlan(details: p, basePlanId: offer.basePlanId, period: period));
-    }
-    // Monthly first, then yearly.
-    found.sort((a, b) => a.isYearly ? 1 : (b.isYearly ? -1 : 0));
-    plans = found;
+    plans = plansFromPlay(res.productDetails.whereType<GooglePlayProductDetails>());
     loading = false;
     if (res.error != null) error = res.error!.message;
     notifyListeners();
@@ -104,7 +77,15 @@ class BillingService extends ChangeNotifier {
       offerToken: plan.details.offerToken,
     );
     try {
-      await _iap.buyNonConsumable(purchaseParam: param);
+      final opened = await _iap.buyNonConsumable(purchaseParam: param);
+      if (!opened) {
+        // E.g. the launch offer ended while this screen was open. Get the
+        // current prices, so the next try works.
+        buying = false;
+        await _loadPlans();
+        error = 'Google Play couldn\'t open the checkout. Prices are refreshed, please try again.';
+        notifyListeners();
+      }
     } catch (e) {
       error = '$e';
       buying = false;

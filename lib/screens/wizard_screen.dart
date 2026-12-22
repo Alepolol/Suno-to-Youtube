@@ -53,7 +53,7 @@ class WizardScreen extends StatefulWidget {
 
 class _WizardScreenState extends State<WizardScreen> {
   static const _headers = [
-    ('Your song', 'Pick the track you made on Suno, or a whole album.'),
+    ('Your song', 'Pick your track, or a whole album.'),
     ('Your cover', 'Pick a picture or video and how it sits in the frame.'),
     ('Extras', 'Make it a proper music video.'),
     ('Publish', 'Make the video, then slide it to YouTube.'),
@@ -690,10 +690,10 @@ class _WizardScreenState extends State<WizardScreen> {
       subtitle = '$n lines synced · tap to edit';
       trailing = const Icon(Icons.check_circle_rounded, color: Brand.sunoOrange);
     } else if (d.embedded?.timed != null) {
-      subtitle = '✨ Lyrics + timing found in your Suno song · tap to add';
+      subtitle = '✨ Lyrics + timing found in your song · tap to add';
       trailing = const Icon(Icons.chevron_right_rounded, color: Brand.sunoOrange);
     } else if (d.embedded != null) {
-      subtitle = '✨ Lyrics found in your Suno song · tap to sync';
+      subtitle = '✨ Lyrics found in your song · tap to sync';
       trailing = const Icon(Icons.chevron_right_rounded, color: Brand.sunoOrange);
     } else {
       subtitle = 'Paste lyrics and the AI times them to your song';

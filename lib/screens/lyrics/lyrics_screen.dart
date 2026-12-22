@@ -168,7 +168,7 @@ class _LyricsScreenState extends State<LyricsScreen> {
               if (_aiNeedsHelp) _helpBanner(),
               Text(
                 fromFile
-                    ? '✨ Found the lyrics inside your Suno song. Edit them if you like.'
+                    ? '✨ Found the lyrics inside your song. Edit them if you like.'
                     : 'Paste your lyrics. Tags like [Verse 1] and notes like (softly) are removed automatically.',
                 style: TextStyle(color: fromFile ? Brand.sunoOrange : Brand.muted),
               ),
@@ -192,7 +192,7 @@ class _LyricsScreenState extends State<LyricsScreen> {
               const SizedBox(height: 8),
               if (suno != null) ...[
                 GradientButton(
-                  label: "Use Suno's timing · instant",
+                  label: "Use the song's own timing · instant",
                   icon: Icons.bolt_rounded,
                   onPressed: _useSuno,
                 ),

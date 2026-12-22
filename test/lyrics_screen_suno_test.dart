@@ -25,20 +25,20 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Found the lyrics inside your Suno song'), findsOneWidget);
+    expect(find.textContaining('Found the lyrics inside your song'), findsOneWidget);
     expect(find.text('53 lines will show on screen'), findsOneWidget);
-    expect(find.text("Use Suno's timing · instant"), findsOneWidget);
+    expect(find.text("Use the song's own timing · instant"), findsOneWidget);
 
     // Editing the lyrics: Suno's timing no longer fits.
     await tester.enterText(find.byType(TextField), '$text\nOne extra line');
     await tester.pump();
-    expect(find.text("Use Suno's timing · instant"), findsNothing);
+    expect(find.text("Use the song's own timing · instant"), findsNothing);
     expect(find.text('Auto-sync with AI'), findsOneWidget);
 
     // Put it back and use Suno's timing.
     await tester.enterText(find.byType(TextField), text);
     await tester.pump();
-    await tester.tap(find.text("Use Suno's timing · instant"));
+    await tester.tap(find.text("Use the song's own timing · instant"));
     await tester.pumpAndSettle();
     expect(got?.lines.length, 53);
     expect(got?.syncing, isFalse);

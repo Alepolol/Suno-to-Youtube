@@ -67,7 +67,7 @@ class AutoSyncService {
     } on VideoFailed catch (e) {
       final d = e.details;
       _report.writeln('audio convert failed: ${d.length > 800 ? d.substring(d.length - 800) : d}');
-      throw const AutoSyncFailed("Couldn't read the audio in this song file. Try exporting it again from Suno.");
+      throw const AutoSyncFailed("Couldn't read the audio in this song file. Try exporting it again.");
     }
     final pcm = await WhisperAudio.readWav(wav);
     _noteAudio(await wav.length(), pcm);
