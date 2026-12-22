@@ -13,7 +13,8 @@ import 'lyric_preview_painter.dart';
 import 'wave_preview_painter.dart';
 
 /// A live mock-up of the finished video: cover in its frame, shading,
-/// sound wave and one lyric line in the chosen style.
+/// sound wave and one lyric line in the chosen style. An empty [lyric]
+/// shows no lyrics (and no lyric shading), just the cover and the wave.
 ///
 /// With [animate] on, the lyric line plays its motion on a loop and the
 /// wave wobbles. Off (for the small preset cards) it shows one still moment.
@@ -96,6 +97,7 @@ class _StylePreviewState extends State<StylePreview> with SingleTickerProviderSt
     final (w, h) = widget.frameSize;
     final s = widget.style;
     final file = File(widget.imagePath);
+    final hasLyric = widget.lyric.trim().isNotEmpty;
     final painter = LyricFramePainter(style: s, width: w, frameHeight: h, aboveWaveform: widget.waveform);
     Widget img(BoxFit fit) => Image.file(file, fit: fit, cacheWidth: widget.cacheWidth, gaplessPlayback: true);
 
@@ -113,9 +115,9 @@ class _StylePreviewState extends State<StylePreview> with SingleTickerProviderSt
               const ColoredBox(color: Colors.black),
             img(widget.fit == FitStyle.crop || !widget.animate ? BoxFit.cover : BoxFit.contain),
             // Shading behind the wave and lyrics (matches the renderer's).
-            if (widget.waveform || _zone(s) == TextPosition.bottom) _shade(Alignment.bottomCenter),
-            if (_zone(s) == TextPosition.top) _shade(Alignment.topCenter),
-            if (_zone(s) == TextPosition.middle) const ColoredBox(color: Color(0x33000000)),
+            if (widget.waveform || (hasLyric && _zone(s) == TextPosition.bottom)) _shade(Alignment.bottomCenter),
+            if (hasLyric && _zone(s) == TextPosition.top) _shade(Alignment.topCenter),
+            if (hasLyric && _zone(s) == TextPosition.middle) const ColoredBox(color: Color(0x33000000)),
             AnimatedBuilder(
               animation: _clock,
               builder: (context, _) {
@@ -137,9 +139,10 @@ class _StylePreviewState extends State<StylePreview> with SingleTickerProviderSt
                           ),
                         ),
                       ),
-                    CustomPaint(
-                      painter: LyricPreviewPainter(painter: painter, text: widget.lyric, state: _stateAt(t)),
-                    ),
+                    if (hasLyric)
+                      CustomPaint(
+                        painter: LyricPreviewPainter(painter: painter, text: widget.lyric, state: _stateAt(t)),
+                      ),
                   ],
                 );
               },

@@ -24,6 +24,8 @@ import '../utils/shorts_window.dart';
 import '../utils/youtube_text.dart';
 import '../widgets/publish/shorts_card.dart';
 import '../widgets/publish/youtube_text_card.dart';
+import '../widgets/style/live_preview.dart';
+import '../widgets/style/style_controls.dart';
 import '../utils/render_eta.dart';
 import '../widgets/photo_strip.dart';
 import '../widgets/extra_tile.dart';
@@ -34,7 +36,6 @@ import 'lyrics/lyrics_screen.dart';
 import 'preview/video_preview_screen.dart';
 import 'pro/paywall_screen.dart';
 import 'steps/cover_step.dart';
-import 'style/style_screen.dart';
 import '../models/style/presets.dart';
 import 'steps/extras_step.dart';
 import 'steps/publish_step.dart';
@@ -573,8 +574,9 @@ class _WizardScreenState extends State<WizardScreen> {
             if (d.isAlbum) _albumNamesTile() else _lyricsTile(),
             if (!d.isVideo) _zoomTile(), // a video already moves
             _titleCardTile(),
-            _styleTile(),
           ],
+          preview: d.cover == null ? null : LivePreview(draft: d),
+          styleSection: StyleControls(draft: d, pro: _unlocked),
         ),
         PublishStep(
           title: d.cleanTitle,
@@ -746,29 +748,6 @@ class _WizardScreenState extends State<WizardScreen> {
     value: _draft.titleCard,
     onChanged: _draft.setTitleCard,
   );
-
-  /// Opens the style picker. Free users can browse and preview too.
-  Widget _styleTile() {
-    final d = _draft;
-    final name = StylePreset.nameFor(d.style) ?? 'Custom mix';
-    final usable = d.waveform || d.lyrics.isNotEmpty;
-    return ExtraTile(
-      icon: Icons.palette_rounded,
-      title: 'Style',
-      subtitle: !_unlocked
-          ? '20 looks for your wave and lyrics · try them free'
-          : usable
-          ? '$name · tap to change'
-          : '$name · styles your wave and lyrics',
-      locked: !_unlocked,
-      onTap: d.cover == null ? _needCover : () => StyleScreen.open(context, d),
-      trailing: const Icon(Icons.chevron_right_rounded, color: Brand.muted),
-    );
-  }
-
-  void _needCover() =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Pick a cover first to see styles on it.')));
 
   /// e.g. "Sound wave · 12 lyric lines" for the publish summary.
   String? _extrasSummary() {

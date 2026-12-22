@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/brand.dart';
 import '../../widgets/extra_tile.dart';
 
-/// Step 3: optional Pro extras. Free users see them locked;
+/// Step 3: the look of the video. A live preview is pinned on top and
+/// stays put while the switches and style choices scroll underneath, so
+/// every change shows up straight away. Free users see Pro extras locked;
 /// tapping a locked one opens the upgrade screen.
 class ExtrasStep extends StatelessWidget {
   const ExtrasStep({
@@ -14,7 +16,15 @@ class ExtrasStep extends StatelessWidget {
     required this.onLocked,
     this.extraTiles = const [],
     this.trialNote,
+    this.preview,
+    this.styleSection,
   });
+
+  /// The pinned live preview (null until there's a cover).
+  final Widget? preview;
+
+  /// All the style choices, under the switches.
+  final Widget? styleSection;
 
   final bool isPro;
   final bool waveform;
@@ -31,7 +41,7 @@ class ExtrasStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    final list = ListView(
       padding: EdgeInsets.zero,
       children: [
         if (trialNote != null)
@@ -66,13 +76,17 @@ class ExtrasStep extends StatelessWidget {
           trailing: Switch(value: waveform, onChanged: onWaveform),
         ),
         ...extraTiles,
+        ?styleSection,
         const SizedBox(height: 8),
         Text(
           isPro ? 'All optional. Skip with Next.' : 'Optional. Tap Next to skip.',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Brand.muted, fontSize: 12),
         ),
+        const SizedBox(height: 16),
       ],
     );
+    if (preview == null) return list;
+    return Column(children: [preview!, Expanded(child: list)]);
   }
 }

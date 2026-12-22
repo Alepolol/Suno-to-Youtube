@@ -172,10 +172,16 @@ class VideoMaker {
       final label = 'Preparing clip ${i + 1} of ${clips.length}';
       onProgress(i / clips.length, label);
       final fix = await VideoBackground.colourFix(await VideoBackground.hdrKind(clips[i]), work);
-      final len = await FfmpegRunner.durationSeconds(clips[i]);
+      final full = await FfmpegRunner.durationSeconds(clips[i]);
+      // Never prepare more of a clip than the song can show: anything past
+      // the song's length is never played, so encoding it only wastes time.
+      final cap = seconds != null && seconds > 0 ? seconds : null;
+      final len = full != null && cap != null && cap < full ? cap : full;
       final out = '$work/clip_$i.mp4';
       await _runner.run([
-        '-y', '-i', clips[i],
+        '-y',
+        if (cap != null) ...['-t', cap.toStringAsFixed(2)],
+        '-i', clips[i],
         '-filter_complex',
         buildVideoFrameFilter(width: w, height: h, fit: job.fit, fps: fps, colourFix: fix, output: '[v]', toYuv: true),
         '-map', '[v]', '-an',
