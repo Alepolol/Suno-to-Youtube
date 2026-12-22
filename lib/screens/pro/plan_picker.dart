@@ -62,6 +62,7 @@ class _PlanPickerState extends State<PlanPicker> {
             TextButton(onPressed: _billing.refresh, child: const Text('Restore purchase')),
             if (plans[sel].hasOffer) ...[
               Text(
+                '${plans[sel].isLaunchOffer ? 'Launch offer for new subscribers: ' : ''}'
                 '${plans[sel].terms}. Renews automatically until you cancel.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13),

@@ -43,6 +43,9 @@ class PlanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(plan.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      if (plan.isLaunchOffer)
+                        const Text('Launch offer, limited time',
+                            style: TextStyle(color: Brand.sunoOrange, fontSize: 13, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
                       Text(plan.firstLine, style: const TextStyle(fontWeight: FontWeight.w600)),
                       if (plan.thenLine != null) Text(plan.thenLine!),

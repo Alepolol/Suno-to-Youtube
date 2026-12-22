@@ -14,6 +14,7 @@ class ProPlan {
     required this.priceMicros,
     this.introPrice,
     this.introMicros,
+    this.offerId,
   });
 
   /// What Google Play needs to open the right checkout.
@@ -30,10 +31,17 @@ class ProPlan {
   final String? introPrice;
   final int? introMicros;
 
+  /// The offer's ID in Play Console, e.g. "launch-50".
+  final String? offerId;
+
   bool get isYearly => period.contains('Y');
   String get label => isYearly ? 'Yearly' : 'Monthly';
   String get perText => isYearly ? '/year' : '/month';
   bool get hasOffer => introPrice != null;
+
+  /// Offers whose ID starts with "launch" are labelled as the launch offer.
+  /// It ends when you deactivate it in Play Console, not by itself.
+  bool get isLaunchOffer => hasOffer && (offerId?.startsWith('launch') ?? false);
 
   /// How much the offer takes off the normal price. Rounded down, so the
   /// app never promises more than the real discount.
@@ -98,5 +106,6 @@ ProPlan? _read(GooglePlayProductDetails details, SubscriptionOfferDetailsWrapper
     priceMicros: normal.priceAmountMicros,
     introPrice: intro.formattedPrice,
     introMicros: intro.priceAmountMicros,
+    offerId: offer.offerId,
   );
 }

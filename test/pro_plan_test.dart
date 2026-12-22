@@ -68,6 +68,13 @@ void main() {
     }
   });
 
+  test('only offers named launch... are called a launch offer', () {
+    expect(plans([launch]).single.isLaunchOffer, isTrue);
+    final raya = entry('yearly', [step(25, 'P1Y', cycles: 1), step(50, 'P1Y')], offer: 'raya-50');
+    expect(plans([raya]).single.isLaunchOffer, isFalse);
+    expect(plans([yearly]).single.isLaunchOffer, isFalse);
+  });
+
   test('the discount is never rounded up', () {
     final p = plans([entry('yearly', [step(25.30, 'P1Y', cycles: 1), step(50, 'P1Y')], offer: 'o')]);
     expect(p.single.offerPercent, 49);
@@ -93,6 +100,8 @@ void main() {
       expect(find.text('RM25.00 first year'), findsOneWidget);
       expect(find.text('then RM50.00/year'), findsOneWidget);
       expect(find.text('50% off'), findsOneWidget);
+      expect(find.text('Launch offer, limited time'), findsOneWidget);
+      expect(find.textContaining('Launch offer for new subscribers'), findsOneWidget);
       expect(find.textContaining('Renews automatically until you cancel'), findsOneWidget);
       await t.tap(find.text('Monthly'));
       await t.pump();
@@ -101,6 +110,7 @@ void main() {
       await show([yearly, monthly]);
       expect(find.text('RM50.00/year'), findsOneWidget);
       expect(find.text('Save 17%'), findsOneWidget);
+      expect(find.textContaining('Launch offer'), findsNothing);
     });
   }
 }
