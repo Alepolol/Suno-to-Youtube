@@ -26,6 +26,9 @@ class ProStatus extends ChangeNotifier {
   /// tester builds ever show. So it proves the phone ran a tester build.
   static const _testerSheetKey = 'tester_thanks_seen_v1';
 
+  /// Set the first time a phone opens v1.4.1 or newer (the launch version).
+  static const _launchCheckKey = 'launch_check_v1';
+
   /// The code that unlocks founder Pro on a new phone or after a reinstall.
   /// Compared without spaces/dashes and ignoring case.
   static const founderCode = 'OPTIMIST-FOUNDER-67';
@@ -50,9 +53,21 @@ class ProStatus extends ChangeNotifier {
     // who already saw the tester sheet. Kept forever once set.
     if (kTesterEdition && !kPreviewBuild) await prefs.setBool(_founderKey, true);
     _founder = (prefs.getBool(_founderKey) ?? false) || (prefs.getBool(_testerSheetKey) ?? false);
+    if (await _usedBeforeLaunch(prefs)) _founder = true;
     if (_founder) await prefs.setBool(_founderKey, true);
     if (kPreviewBuild) _preview = prefs.getBool(_previewKey) ?? false;
     notifyListeners();
+  }
+
+  /// Checked once per phone. If the app already has saved data the first
+  /// time this version opens, the phone used it before launch, so its owner
+  /// keeps Pro (we promised that to everyone who joined early). A fresh
+  /// install has nothing saved yet, so new users are never caught by this.
+  Future<bool> _usedBeforeLaunch(SharedPreferences prefs) async {
+    if (kPreviewBuild || prefs.containsKey(_launchCheckKey)) return false;
+    final used = prefs.getKeys().isNotEmpty;
+    await prefs.setBool(_launchCheckKey, true);
+    return used;
   }
 
   /// Called by billing with the latest answer from Google Play.

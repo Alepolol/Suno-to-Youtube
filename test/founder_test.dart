@@ -21,4 +21,25 @@ void main() {
     expect(await ProStatus.instance.redeemFounderCode(' optimist founder 67 '), isTrue);
     expect(ProStatus.instance.isFounder, isTrue);
   });
+
+  test('someone who used the app before launch keeps Pro after updating', () async {
+    SharedPreferences.setMockInitialValues({'usage_day': '2026-12-22', 'usage_count': 1});
+    await ProStatus.instance.load();
+    expect(ProStatus.instance.isFounder, isTrue);
+    await ProStatus.instance.load(); // next time they open it
+    expect(ProStatus.instance.isFounder, isTrue);
+  });
+
+  test('a new user after launch is never made a founder', () async {
+    SharedPreferences.setMockInitialValues({});
+    await ProStatus.instance.load();
+    expect(ProStatus.instance.isFounder, isFalse);
+    // They make videos, then open the app again.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('usage_count', 3);
+    await prefs.setInt('trial_starter_used', 3);
+    await ProStatus.instance.load();
+    expect(ProStatus.instance.isFounder, isFalse);
+    expect(ProStatus.instance.isPro, isFalse);
+  });
 }
