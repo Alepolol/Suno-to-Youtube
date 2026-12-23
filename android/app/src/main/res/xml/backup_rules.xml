@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: back up only the app's small settings (Pro,
+     founder, free-video counts). Videos and work files are left out, so
+     the backup stays tiny and never goes over Android's 25 MB limit. -->
+<full-backup-content>
+    <include domain="sharedpref" path="." />
+</full-backup-content>
