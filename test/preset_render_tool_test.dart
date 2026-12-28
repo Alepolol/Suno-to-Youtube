@@ -11,6 +11,7 @@ import 'package:suno_to_youtube/models/style/lyric_font.dart';
 import 'package:suno_to_youtube/models/style/presets.dart';
 import 'package:suno_to_youtube/services/render/lyric_painter.dart';
 import 'package:suno_to_youtube/services/render/main_command.dart';
+import 'package:suno_to_youtube/services/render/video_encoder.dart';
 
 void main() {
   final out = Platform.environment['RENDER_OUT'];
@@ -36,7 +37,7 @@ void main() {
       jobs.add({
         'name': p.name,
         'frames': ov.length,
-        'args': buildMainCommand(
+        'args': buildMainCommand(encoder: VideoEncoder.basic,
           framedImages: ['$out/bg.png'],
           width: w,
           height: h,

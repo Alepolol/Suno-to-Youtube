@@ -34,7 +34,7 @@ String buildVideoFrameFilter({
     case FitStyle.blur:
       final qw = _even(w / 4), qh = _even(h / 4);
       return '$input$pre$fix,split=2[va][vb];'
-          '[va]scale=$qw:$qh:force_original_aspect_ratio=increase,crop=$qw:$qh,boxblur=10:3,scale=$w:$h[vbg];'
+          '[va]scale=$qw:$qh:force_original_aspect_ratio=increase,crop=$qw:$qh,gblur=sigma=10:steps=3,scale=$w:$h[vbg];'
           '[vb]$fitInside[vfg];'
           '[vbg][vfg]overlay=(W-w)/2:(H-h)/2,$finish$output';
   }

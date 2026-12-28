@@ -9,6 +9,7 @@ import 'package:suno_to_youtube/models/style/lyric_font.dart';
 import 'package:suno_to_youtube/models/style/presets.dart';
 import 'package:suno_to_youtube/services/render/lyric_painter.dart';
 import 'package:suno_to_youtube/services/render/main_command.dart';
+import 'package:suno_to_youtube/services/render/video_encoder.dart';
 import 'package:suno_to_youtube/services/render/title_card_painter.dart';
 import 'package:suno_to_youtube/utils/lyric_align.dart';
 import 'package:suno_to_youtube/utils/lyric_text.dart';
@@ -48,7 +49,7 @@ void main() {
       jobs.add({
         'name': name,
         'frames': ov.length,
-        'args': buildMainCommand(
+        'args': buildMainCommand(encoder: VideoEncoder.basic,
           framedImages: ['$out/bg.png'], width: w, height: h, audioPath: '$out/song.mp3', seconds: 30, fps: 20,
           waveform: true, waveStyle: style.wave, waveStart: style.theme.waveStart, waveEnd: style.theme.waveEnd,
           lyricPlaylistPath: '${dir.path}/lyrics.txt',

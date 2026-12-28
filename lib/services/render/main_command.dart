@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import '../../models/style/text_position.dart';
 import '../../models/style/wave_style.dart';
 import '../../utils/file_names.dart';
+import 'video_encoder.dart';
 import 'wave_filter.dart';
 
 /// A lyric line already drawn as a transparent picture, with its timing.
@@ -102,6 +103,7 @@ List<String> buildMainCommand({
   String? shadeMaskPath,
   bool backgroundIsPlaylist = false,
   bool fadeEdges = false,
+  VideoEncoder encoder = VideoEncoder.phone,
 }) {
   final args = <String>['-y'];
   // A background video (Pro) takes the place of the picture(s).
@@ -215,7 +217,7 @@ List<String> buildMainCommand({
     current = '[l0]';
   }
 
-  f.add('${current}format=yuv420p[v]');
+  f.add('${current}format=${encoder.pixelFormat}[v]');
 
   args.addAll(['-filter_complex', f.join(';')]);
   args.addAll(['-map', '[v]', '-map', '$audioIndex:a']);
@@ -223,10 +225,10 @@ List<String> buildMainCommand({
   // --- Encoding ------------------------------------------------------------
   final moving = waveform || n > 1 || zoom || video;
   args.addAll([
-    '-c:v', 'libx264', '-preset', 'veryfast',
-    // "stillimage" tuning only helps when the picture doesn't move.
-    if (!moving) ...['-tune', 'stillimage'],
-    '-crf', moving ? '22' : '20',
+    ...encoder.args(
+      bitrate: videoBitrate(width: width, height: height, moving: moving, film: video),
+      fps: fps,
+    ),
     '-r', '$fps',
     // Shorts: a soft start and a 2 second fade at the end, since the clip
     // cuts into the middle of the song (needs re-encoding the sound).

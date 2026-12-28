@@ -1,5 +1,5 @@
 # Builds the Android app in the cloud, only when started by hand
-# (Actions tab > Build APK > Run workflow, then pick main or v2).
+# (Actions tab > Build APK > Run workflow, then pick main, launch-paid or v2).
 # Pushing code does NOT build anymore, to save GitHub Actions minutes.
 # The finished APK appears under "Releases" on the repo page,
 # so you can download and install it straight from your phone.
@@ -44,13 +44,13 @@ jobs:
       # arm64 only: that's every modern Android phone, and it keeps the APK small.
       - env:
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} ${{ github.ref_name != 'main' && '--dart-define=PREVIEW=true' || '' }}
+        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} ${{ github.ref_name != 'main' && github.ref_name != 'launch-paid' && '--dart-define=PREVIEW=true' || '' }}
 
       # The .aab file is what Google Play wants. It has every phone type inside;
       # Play sends each phone only the part it needs.
       - env:
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: flutter build appbundle --release --build-number=${{ github.run_number }} ${{ github.ref_name != 'main' && '--dart-define=PREVIEW=true' || '' }}
+        run: flutter build appbundle --release --build-number=${{ github.run_number }} ${{ github.ref_name != 'main' && github.ref_name != 'launch-paid' && '--dart-define=PREVIEW=true' || '' }}
 
       - name: Rename files
         run: |
@@ -68,13 +68,13 @@ jobs:
             echo "note=✅ Normal edition: Pro is paid. OK for production." >> "$GITHUB_OUTPUT"
           fi
 
-      # main = real builds for Play. v2 = preview builds for trying new features.
+      # main and launch-paid = real builds for Play. v2 = preview builds for trying new features.
       - name: Publish as a Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name == 'main' && 'build' || 'v2-preview' }}-${{ github.run_number }}
-          name: ${{ github.ref_name == 'main' && 'Build' || 'v2 PREVIEW (not for Play)' }} ${{ github.run_number }}
-          prerelease: ${{ github.ref_name != 'main' }}
+          tag_name: ${{ (github.ref_name == 'main' || github.ref_name == 'launch-paid') && 'build' || 'v2-preview' }}-${{ github.run_number }}
+          name: ${{ (github.ref_name == 'main' || github.ref_name == 'launch-paid') && 'Build' || 'v2 PREVIEW (not for Play)' }} ${{ github.run_number }}
+          prerelease: ${{ github.ref_name != 'main' && github.ref_name != 'launch-paid' }}
           target_commitish: ${{ github.sha }}
           body: |
             ${{ steps.edition.outputs.note }}

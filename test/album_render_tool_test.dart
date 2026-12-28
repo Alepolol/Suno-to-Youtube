@@ -10,6 +10,7 @@ import 'package:suno_to_youtube/models/style/presets.dart';
 import 'package:suno_to_youtube/services/render/album_audio.dart';
 import 'package:suno_to_youtube/services/render/lyric_painter.dart';
 import 'package:suno_to_youtube/services/render/main_command.dart';
+import 'package:suno_to_youtube/services/render/video_encoder.dart';
 import 'package:suno_to_youtube/utils/album_timeline.dart';
 
 void main() {
@@ -41,7 +42,7 @@ void main() {
     final ov = await LyricPainter.paintAll(lines, style: style, width: 1080, height: 1920, folder: out!, fps: 20, aboveWaveform: true);
     final blank = await LyricPainter.paintBlank(style: style, width: 1080, height: 1920, folder: out, aboveWaveform: true);
     File('$out/lyrics.txt').writeAsStringSync(buildLyricPlaylist(ov, blankPath: blank, songSeconds: total));
-    await ff(buildMainCommand(
+    await ff(buildMainCommand(encoder: VideoEncoder.basic, 
       framedImages: ['$out/frame.png'], width: 1080, height: 1920, audioPath: '$out/album.m4a', seconds: total, fps: 20,
       waveform: true, waveStyle: style.wave, waveStart: style.theme.waveStart, waveEnd: style.theme.waveEnd,
       lyricPlaylistPath: '$out/lyrics.txt',

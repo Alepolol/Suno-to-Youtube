@@ -37,7 +37,8 @@ String buildFrameFilter(
       return '[0:v]$fitInside,pad=$w:$h:(ow-iw)/2:(oh-ih)/2:black,$finish';
     case FitStyle.blur:
       return '[0:v]split=2[a][b];'
-          '[a]$cover,boxblur=40:3[bg];'
+          // gblur, not boxblur: boxblur only exists in GPL builds of FFmpeg.
+          '[a]$cover,gblur=sigma=40:steps=3[bg];'
           '[b]$fitInside[fg];'
           '[bg][fg]overlay=(W-w)/2:(H-h)/2,$finish';
   }

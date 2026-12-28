@@ -1,4 +1,4 @@
-# Suno to YouTube
+# OptiRender (repo: suno-to-youtube)
 
 A free Android app by Optimist Creative Studio. Pick a Suno song, pick a cover,
 tap **Make video**, then share it to the YouTube app.
@@ -18,7 +18,8 @@ private, which happens to uploads from unverified YouTube API apps.
 
 ## Getting the app
 
-Every push to `main` builds a new APK in GitHub Actions. Open **Releases** on the
+Builds are started by hand: Actions > Build APK > Run workflow. `launch-paid` and `main` make real builds,
+other branches make PREVIEW builds. Open **Releases** on the
 repo page and download the newest `.apk`.
 
 ## Code map
@@ -38,8 +39,8 @@ repo page and download the newest `.apk`.
 | | Free | Pro |
 |---|---|---|
 | Song + cover video, all layouts | ✅ | ✅ |
-| Videos per day | 5 | Unlimited |
-| Sound wave | | ✅ |
+| Videos per day | 3 | Unlimited |
+| Sound wave, title card | ✅ | ✅ |
 | Photo slideshow (up to 10) | | ✅ |
 | Lyric video (tap-to-sync) | | ✅ |
 | Ads | None | None |
@@ -49,8 +50,18 @@ Prices are set in Play Console. Preview builds (v2 branch) have a test unlock bu
 
 ## Licence note
 
-The app uses the GPL build of FFmpeg (for the H.264 video encoder), so if the app
-is ever distributed publicly, its source code must be released under the GPL too.
+The app uses the **LGPL** build of FFmpeg (`ffmpeg_kit_flutter_new_min`), so our own source code can stay private.
+Never switch to a package ending in `_gpl`: that would oblige us to publish the whole app under the GPL.
+
+- No x264: `video_encoder.dart` uses the phone's own H.264 encoder, with backups; `encoder_check.dart` tests it before each new video size.
+- No `boxblur` (GPL only): we use `gblur`.
+- LGPL asks us to credit FFmpeg and include its licence: see `lib/config/licences.dart` and About > Open source licences.
+
+## Privacy policy
+
+The text lives in `lib/config/privacy_policy.dart` and is shown inside the app (the i button, and the Pro screen).
+The public page linked in Play Console must say the same. Update both if the app ever sends or collects data
+(for example if the usage counter on the v2 branch is switched on).
 
 ## Styles (Pro)
 
@@ -77,7 +88,7 @@ Play Console needs a foreground service declaration for these (App content > For
 | | Free | Pro |
 |---|---|---|
 | Videos | 3 a day | Unlimited |
-| Pro extras (lyrics, sound wave, slideshow, styles) | First 3 videos free, then 1 a week (counts toward the 3 a day) | Always |
+| Pro extras (lyrics, slideshow, video backgrounds, styles) | First 3 videos free, then 1 a week (counts toward the 3 a day) | Always |
 | Ads | Never | Never |
 
 - `lib/services/pro_trial.dart` the free Pro videos (3 to start, then weekly)

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_kit.dart';
-import 'package:ffmpeg_kit_flutter_new_min_gpl/ffprobe_kit.dart';
-import 'package:ffmpeg_kit_flutter_new_min_gpl/return_code.dart';
+import 'package:ffmpeg_kit_flutter_new_min/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new_min/ffprobe_kit.dart';
+import 'package:ffmpeg_kit_flutter_new_min/return_code.dart';
 
 /// The user pressed Cancel.
 class VideoCancelled implements Exception {
@@ -11,8 +11,12 @@ class VideoCancelled implements Exception {
 
 /// FFmpeg gave up. [details] holds the end of its log for troubleshooting.
 class VideoFailed implements Exception {
-  const VideoFailed(this.details);
+  const VideoFailed(this.details, {this.encoderProblem = false});
   final String details;
+
+  /// The phone's video encoder gave up (not the song or the picture), so
+  /// it's worth trying another encoder.
+  final bool encoderProblem;
   @override
   String toString() => 'Video failed:\n$details';
 }
@@ -23,20 +27,21 @@ class FfmpegRunner {
   bool _cancelled = false;
 
   /// Runs one command. [onTimeMs] reports how far into the video it is.
-  Future<void> run(List<String> args, {void Function(int ms)? onTimeMs}) async {
+  /// Gives back FFmpeg's log when [wantLog] is on (used by the encoder check).
+  Future<String> run(List<String> args, {void Function(int ms)? onTimeMs, bool wantLog = false}) async {
     if (_cancelled) throw const VideoCancelled();
-    final done = Completer<void>();
+    final done = Completer<String>();
     final session = await FFmpegKit.executeWithArgumentsAsync(
       args,
       (session) async {
         final code = await session.getReturnCode();
         if (ReturnCode.isSuccess(code)) {
-          done.complete();
+          done.complete(wantLog ? await session.getLogsAsString() : '');
         } else if (ReturnCode.isCancel(code) || _cancelled) {
           done.completeError(const VideoCancelled());
         } else {
           final logs = await session.getLogsAsString();
-          done.completeError(VideoFailed(lastLines(logs)));
+          done.completeError(VideoFailed(lastLines(logs), encoderProblem: isEncoderProblem(logs)));
         }
       },
       null,
@@ -78,6 +83,12 @@ class FfmpegRunner {
     }
     return null;
   }
+
+  /// Does this failed log blame the phone's video encoder?
+  /// Only real complaints count: the encoder's name is in every normal log.
+  static bool isEncoderProblem(String logs) =>
+      RegExp(r'(h264_mediacodec @.*(error|fail|could not))|error while opening encoder', caseSensitive: false)
+          .hasMatch(logs);
 
   /// The end of FFmpeg's log, for the error screen. Harmless warnings that
   /// repeat (like "Ignoring duplicate CLLI/COLL" from HDR phone videos) and

@@ -1,0 +1,76 @@
+/// The privacy policy, shown inside the app (works offline). Google Play
+/// wants it here as well as on the store listing.
+///
+/// The public web page must say the same thing. If the app ever starts
+/// sending or collecting anything, change both BEFORE releasing it.
+const privacyUpdated = '28 December 2026';
+
+const privacySummary =
+    'OptiRender makes your videos on your phone. We don\'t collect your personal data, and we have no server '
+    'that receives your songs, pictures or videos.';
+
+/// (heading, text)
+const privacySections = [
+  (
+    'Who we are',
+    'OptiRender is made by Optimist Creative Studio (SSM 202503224923 / 003764406-D), '
+        '177 Jalan Che Mahmud, Kampung Kepayang, Sungai Raia, 31300 Ipoh, Perak, Malaysia. '
+        'Contact: alif@optimistcreative.studio',
+  ),
+  (
+    'Your songs, pictures, videos and lyrics',
+    'The app opens only the files you pick, and uses them only to make your video. This happens on your phone. '
+        'Finished videos stay in the app\'s own storage until you save or share them. Uninstalling the app deletes '
+        'that storage, but not copies you saved to your Gallery or shared.',
+  ),
+  (
+    'What we collect',
+    'Nothing. There is no account to create, and the app has no ads and no analytics or tracking tools.',
+  ),
+  (
+    'What stays on your phone',
+    'The app remembers small settings: your style choices, how many free videos you have used, and whether you have '
+        'Pro. If backup is switched on in your phone, Android may include these settings in your own Google backup. '
+        'Your songs, pictures and videos are left out of that backup. We can\'t see it.',
+  ),
+  (
+    'When the app uses the internet',
+    '1. Lyric timing. The first time you use AI lyric sync, the app downloads a speech model (about 75 MB) from '
+        'Hugging Face. As with any download, Hugging Face can see your IP address. Your song and lyrics are not sent: '
+        'the AI runs on your phone.\n\n'
+        '2. OptiRender Pro. Google Play shows the prices, takes the payment and tells the app whether you have a '
+        'subscription. We never see your card details. Google gives us order records, such as the order number, '
+        'plan, price and country, so we can manage subscriptions and refunds.',
+  ),
+  (
+    'Sharing your video',
+    'A video leaves your phone only when you share it. It goes to the app you choose, such as YouTube, and that '
+        'app\'s own privacy policy then applies.',
+  ),
+  (
+    'Permissions',
+    'Notifications: to show progress and tell you when a video is ready.\n'
+        'Running in the background: to finish a video while you use other apps.\n'
+        'Storage (Android 9 and older only): to save videos to your Gallery.\n\n'
+        'The app does not ask for your camera, microphone, contacts or location.',
+  ),
+  (
+    'If you email us',
+    'We receive your email address and whatever you write or attach, and use them only to help you. Ask us any '
+        'time and we will delete your messages.',
+  ),
+  (
+    'Children',
+    'OptiRender is not made for children under 13, and we don\'t knowingly collect data from them.',
+  ),
+  (
+    'Your choices',
+    'You can clear everything the app has stored in your phone\'s Settings, or by uninstalling it. You can manage or '
+        'cancel Pro in Google Play. For anything else about your data, including a request to see or delete it, '
+        'email us.',
+  ),
+  (
+    'Changes',
+    'If this policy changes, we will update it here and on our web page, with a new date at the top.',
+  ),
+];

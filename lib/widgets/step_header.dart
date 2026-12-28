@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../screens/about/about_screen.dart';
 import '../theme/brand.dart';
 
 /// Top of every step: three progress bars, "Step 2 of 3" and the step title.
@@ -31,17 +32,27 @@ class StepHeader extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: 14),
-        Text(
-          'STEP ${step + 1} OF $total',
-          style: const TextStyle(
-            color: Brand.muted,
-            fontSize: 12,
-            letterSpacing: 1.5,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
         const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'STEP ${step + 1} OF $total',
+                style: const TextStyle(
+                  color: Brand.muted,
+                  fontSize: 12,
+                  letterSpacing: 1.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'About and privacy',
+              icon: const Icon(Icons.info_outline_rounded, color: Brand.muted, size: 22),
+              onPressed: () => AboutScreen.open(context),
+            ),
+          ],
+        ),
         GradientText(
           title,
           style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800),

@@ -15,6 +15,7 @@ import 'package:suno_to_youtube/services/render/lyric_painter.dart';
 import 'package:suno_to_youtube/services/render/main_command.dart';
 import 'package:suno_to_youtube/services/render/title_card_painter.dart';
 import 'package:suno_to_youtube/services/render/video_background.dart';
+import 'package:suno_to_youtube/services/render/video_encoder.dart';
 import 'package:suno_to_youtube/services/render/video_frame_filter.dart';
 import 'package:suno_to_youtube/utils/lyric_align.dart';
 import 'package:suno_to_youtube/utils/lyric_text.dart';
@@ -61,7 +62,7 @@ void main() {
     const shade = Shade(bottom: true);
     await ff('shade layer', ['-y', '-i', '$out/still.png', '-filter_complex', shadeMaskFilter(shade), '-map', '[v]', '-frames:v', '1', '$out/shade.png']);
 
-    List<String> main(String bg, String filter, bool playlist, String o) => buildMainCommand(
+    List<String> main(String bg, String filter, bool playlist, String o) => buildMainCommand(encoder: VideoEncoder.basic,
           framedImages: const [], width: w, height: h, audioPath: '$out/song.mp3', seconds: secs, fps: fps,
           waveform: true, waveStyle: style.wave, waveStart: style.theme.waveStart, waveEnd: style.theme.waveEnd,
           lyricPlaylistPath: '$out/lyrics.txt', lyricTop: lyricBand(h, aboveWaveform: true, position: style.position).top,
@@ -80,7 +81,7 @@ void main() {
       final o = '$out/prep_$i.mp4';
       await ff('B prepare $c', ['-y', '-i', '$out/$c', '-filter_complex',
         buildVideoFrameFilter(width: w, height: h, fit: FitStyle.blur, fps: fps, colourFix: fix, output: '[v]', toYuv: true),
-        '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '16', o]);
+        '-map', '[v]', '-an', ...draftClipArgs, o]);
       clips.add((o, await dur(o)));
     }
     File('$out/clips.txt').writeAsStringSync(buildClipPlaylist(clips, songSeconds: secs));
@@ -93,7 +94,7 @@ void main() {
       final sblank = await LyricPainter.paintBlank(style: style, width: w, height: h, folder: sdir.path, aboveWaveform: true);
       File('${sdir.path}/lyrics.txt').writeAsStringSync(buildLyricPlaylist(sov, blankPath: sblank, songSeconds: 20));
       File('$out/shorts_lines.json').writeAsStringSync(jsonEncode([for (final l in sl) [l.text, l.start, l.end]]));
-      await ff('C shorts (render)', buildMainCommand(
+      await ff('C shorts (render)', buildMainCommand(encoder: VideoEncoder.basic,
           framedImages: ['$out/still.png'], width: w, height: h, audioPath: '$out/song.mp3', audioStart: 40, seconds: 20, fps: 20,
           waveform: true, waveStyle: style.wave, waveStart: style.theme.waveStart, waveEnd: style.theme.waveEnd,
           lyricPlaylistPath: '${sdir.path}/lyrics.txt', lyricTop: lyricBand(h, aboveWaveform: true, position: style.position).top,

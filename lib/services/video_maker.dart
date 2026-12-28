@@ -6,6 +6,8 @@ import '../models/render_job.dart';
 import '../utils/file_names.dart';
 import 'render/ffmpeg_runner.dart';
 import 'render/album_audio.dart';
+import 'render/encoder_check.dart';
+import 'render/video_encoder.dart';
 import 'render/frame_filter.dart';
 import 'render/video_background.dart';
 import 'render/video_frame_filter.dart';
@@ -113,7 +115,8 @@ class VideoMaker {
     const stage = mainStage;
     onProgress(0.1, stage);
     final outPath = await _outputPath(job.isShorts ? '${job.title} Shorts' : job.title);
-    final args = buildMainCommand(
+    List<String> commandFor(VideoEncoder encoder) => buildMainCommand(
+      encoder: encoder,
       framedImages: framed,
       width: w!,
       height: h!,
@@ -136,11 +139,23 @@ class VideoMaker {
       shadeMaskPath: bg?.shadeMask,
       backgroundIsPlaylist: bg?.isPlaylist ?? false,
     );
-    await _runner.run(args, onTimeMs: (ms) {
-      if (seconds == null || seconds <= 0) return;
-      onProgress((0.1 + 0.9 * ms / (seconds * 1000)).clamp(0.0, 1.0), stage);
-    });
-    return outPath;
+    // Phones differ, so test the encoder on a few frames first. If it still
+    // gives up halfway, carry on with the next one instead of failing.
+    var encoder = await EncoderCheck.pick(_runner, framed.first, w!, h!, work);
+    while (true) {
+      try {
+        await _runner.run(commandFor(encoder), onTimeMs: (ms) {
+          if (seconds == null || seconds <= 0) return;
+          onProgress((0.1 + 0.9 * ms / (seconds * 1000)).clamp(0.0, 1.0), stage);
+        });
+        return outPath;
+      } on VideoFailed catch (e) {
+        final next = encoder.next;
+        if (!e.encoderProblem || next == null) rethrow;
+        EncoderCheck.avoid(encoder);
+        encoder = next;
+      }
+    }
   }
 
   /// Gets the background video(s) ready for the main step.
@@ -186,7 +201,7 @@ class VideoMaker {
         buildVideoFrameFilter(width: w, height: h, fit: job.fit, fps: fps, colourFix: fix, output: '[v]', toYuv: true),
         '-map', '[v]', '-an',
         // Fast and near-lossless: it gets compressed properly in the main step.
-        '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '16',
+        ...draftClipArgs,
         out,
       ], onTimeMs: (ms) {
         if (len == null || len <= 0) return;

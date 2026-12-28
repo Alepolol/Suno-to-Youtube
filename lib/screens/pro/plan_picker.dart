@@ -5,6 +5,7 @@ import '../../services/pro_plan.dart';
 import '../../services/pro_status.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
+import '../about/privacy_screen.dart';
 import 'plan_card.dart';
 
 /// The buying part of the upgrade screen: monthly/yearly cards with
@@ -74,6 +75,7 @@ class _PlanPickerState extends State<PlanPicker> {
               textAlign: TextAlign.center,
               style: TextStyle(color: Brand.muted, fontSize: 12),
             ),
+            TextButton(onPressed: () => PrivacyScreen.open(context), child: const Text('Privacy policy')),
           ],
         );
       },
