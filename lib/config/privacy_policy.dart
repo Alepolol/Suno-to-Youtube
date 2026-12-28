@@ -51,7 +51,7 @@ const privacySections = [
     'Permissions',
     'Notifications: to show progress and tell you when a video is ready.\n'
         'Running in the background: to finish a video while you use other apps.\n'
-        'Storage (Android 9 and older only): to save videos to your Gallery.\n\n'
+        'Storage (Android 10 and older only): to save videos to your Gallery.\n\n'
         'The app does not ask for your camera, microphone, contacts or location.',
   ),
   (
