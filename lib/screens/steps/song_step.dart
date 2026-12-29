@@ -15,7 +15,16 @@ class SongStep extends StatelessWidget {
     this.albumMode = false,
     this.onAlbumMode,
     this.album,
+    this.albumLocked = false,
+    this.albumNote,
   });
+
+  /// Free user who already made their free album: Album shows a lock and
+  /// tapping it explains why (the wizard opens that, not this screen).
+  final bool albumLocked;
+
+  /// Short note under the switch for free users, e.g. "1 free album to try".
+  final String? albumNote;
 
   /// Album mode: several songs in one video. [album] is the album screen.
   final bool albumMode;
@@ -34,13 +43,31 @@ class SongStep extends StatelessWidget {
         ? null
         : Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, icon: Icon(Icons.music_note_rounded), label: Text('Single')),
-                ButtonSegment(value: true, icon: Icon(Icons.album_rounded), label: Text('Album')),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SegmentedButton<bool>(
+                  segments: [
+                    const ButtonSegment(value: false, icon: Icon(Icons.music_note_rounded), label: Text('Single')),
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(albumLocked ? Icons.lock_rounded : Icons.album_rounded),
+                      label: const Text('Album'),
+                    ),
+                  ],
+                  selected: {albumMode},
+                  onSelectionChanged: (v) => onAlbumMode!(v.first),
+                ),
+                if (albumNote != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    albumNote!,
+                    key: const ValueKey('album-note'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Brand.muted, fontSize: 12),
+                  ),
+                ],
               ],
-              selected: {albumMode},
-              onSelectionChanged: (v) => onAlbumMode!(v.first),
             ),
           );
     if (albumMode && album != null) {

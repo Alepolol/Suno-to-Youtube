@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/style/presets.dart';
 import '../../services/pro_status.dart';
 import '../../services/pro_trial.dart';
+import '../../services/free_album.dart';
 import '../../services/usage_limit.dart';
 import '../../theme/brand.dart';
 import 'founder_section.dart';
@@ -121,9 +122,10 @@ class _PreviewUnlock extends StatelessWidget {
               onPressed: () async {
                 await ProTrial.instance.reset();
                 await UsageLimit.reset();
+                await FreeAlbum.instance.reset();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Free tier reset: 3 free Pro videos, 3 videos today.')),
+                    const SnackBar(content: Text('Free tier reset: 3 free Pro videos, 3 videos today, 1 free album.')),
                   );
                 }
               },

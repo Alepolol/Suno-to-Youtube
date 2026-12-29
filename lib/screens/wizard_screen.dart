@@ -9,6 +9,7 @@ import '../services/picker_service.dart';
 import '../services/render/video_background.dart';
 import '../services/pro_status.dart';
 import '../services/pro_trial.dart';
+import '../services/free_album.dart';
 import '../services/lyrics/embedded_lyrics.dart';
 import '../services/lyrics/lyrics_sync_job.dart';
 import '../services/gallery_service.dart';
@@ -65,10 +66,14 @@ class _WizardScreenState extends State<WizardScreen> {
   final _draft = VideoDraft();
   final _pro = ProStatus.instance;
   final _trial = ProTrial.instance;
+  final _freeAlbum = FreeAlbum.instance;
   final _sync = LyricsSyncJob.instance;
 
   /// Pro extras can be used: paid Pro, or a free Pro video is available.
   bool get _unlocked => _pro.isPro || _trial.available;
+
+  /// Album mode can be used: Pro (founders too), or the free album is unused.
+  bool get _albumAllowed => _freeAlbum.allowed(isPro: _pro.isPro);
 
   int _step = 0;
   bool _rendering = false;
@@ -221,6 +226,11 @@ class _WizardScreenState extends State<WizardScreen> {
       _showLimitReached();
       return;
     }
+    // Free user who already made their one free album.
+    if (_draft.isAlbum && !_albumAllowed) {
+      _showAlbumLocked();
+      return;
+    }
     // Free user with Pro extras: spend a free Pro video, or ask what to do.
     final wantsPro = _draft.toJob(isPro: true).usesPro;
     var withPro = pro;
@@ -235,6 +245,8 @@ class _WizardScreenState extends State<WizardScreen> {
     final job = _draft.toJob(isPro: withPro);
     _draft.setVideo(null);
     final path = await _runRender(job);
+    // Uses up the free album only if this album was really made.
+    await _freeAlbum.afterRender(album: job.isAlbum, isPro: pro, success: path != null);
     if (path == null) return;
     _lastJob = job;
     if (!pro) {
@@ -485,6 +497,31 @@ class _WizardScreenState extends State<WizardScreen> {
     );
   }
 
+  /// Free album already made: Album mode needs Pro from now on.
+  void _showAlbumLocked() {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Free album used'),
+        content: const Text(
+          'You\'ve made your free album. To make more albums as one video, '
+          'with YouTube timestamps, go Pro. Single songs stay free.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Not now')),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _openPaywall();
+            },
+            child: const Text('See Pro'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showError(String details) {
     if (!mounted) return;
     showDialog<void>(
@@ -516,7 +553,7 @@ class _WizardScreenState extends State<WizardScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_draft, _pro, _trial, _sync]),
+      listenable: Listenable.merge([_draft, _pro, _trial, _freeAlbum, _sync]),
       builder: (context, _) {
         final header = _headers[_step];
         return PopScope(
@@ -570,11 +607,17 @@ class _WizardScreenState extends State<WizardScreen> {
           onCopyTitle: _copyTitle,
           albumMode: d.isAlbum,
           onAlbumMode: (on) {
+            if (on && !_albumAllowed) {
+              _showAlbumLocked();
+              return;
+            }
             _sync.cancel();
             _sync.clear();
             d.album.setOn(on);
           },
           album: AlbumStep(album: d.album, titleController: d.title, onAdd: _addAlbumSongs),
+          albumLocked: !_albumAllowed,
+          albumNote: _pro.isPro ? null : _freeAlbum.status,
         ),
         CoverStep(image: d.cover, shape: d.shape, fit: d.fit, onPick: _pickCover, onShape: d.setShape, onFit: d.setFit),
         ExtrasStep(
