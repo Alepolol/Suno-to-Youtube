@@ -196,7 +196,21 @@ class _WizardScreenState extends State<WizardScreen> {
     if (ready != null) _draft.addPhoto(ready);
   }
 
+  /// True from the tap on "Make video" until it's done, so a quick double
+  /// tap can't start two videos that wreck each other's files.
+  bool _busy = false;
+
   Future<void> _render() async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      await _makeVideo();
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _makeVideo() async {
     if (_draft.audio == null || _draft.cover == null) return;
     if (_sync.running && _sync.audioPath == _draft.audio?.path) {
       _toast('Lyrics are still syncing (${_sync.status}). Give it a moment.');
@@ -432,7 +446,7 @@ class _WizardScreenState extends State<WizardScreen> {
       title: const Text('Free Pro video used'),
       content: Text(
         '${_trial.status}.\n\nMake this one as a normal picture video, or go Pro for lyrics, '
-        'styles and sound waves on every video.',
+        'slideshows and styles on every video.',
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Make it plain')),

@@ -89,8 +89,10 @@ class RenderJob {
   bool get hasLyrics => lyrics.isNotEmpty;
 
   /// Uses any Pro extra (for free users this spends a free Pro video).
-  /// Sound wave and title card are free, so they don't count.
-  bool get usesPro => hasLyrics || isSlideshow || zoom || hasVideo;
+  /// Sound wave and title card are free in their normal look. Giving them
+  /// a Pro style does count, so the style really ends up in the video.
+  bool get usesPro => hasLyrics || isSlideshow || zoom || hasVideo || _styled;
+  bool get _styled => (waveform || titleCard) && style != const VideoStyle();
 
   /// Darken the parts of the picture that have the wave or lyrics on top.
   bool get shadeBottom => waveform || (hasLyrics && _lyricZone == TextPosition.bottom);

@@ -22,6 +22,14 @@ class _PlanPickerState extends State<PlanPicker> {
   int _selected = 1; // yearly by default when there are two plans
 
   @override
+  void initState() {
+    super.initState();
+    // Try again if Google Play couldn't be reached at app start. After this
+    // frame, because it updates the screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _billing.init());
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([_billing, ProStatus.instance]),
@@ -60,7 +68,11 @@ class _PlanPickerState extends State<PlanPicker> {
               const SizedBox(height: 8),
               Text(_billing.error!, textAlign: TextAlign.center, style: const TextStyle(color: Brand.youtubeRed)),
             ],
-            TextButton(onPressed: _billing.refresh, child: const Text('Restore purchase')),
+            if (_billing.note != null) ...[
+              const SizedBox(height: 8),
+              Text(_billing.note!, textAlign: TextAlign.center, style: const TextStyle(color: Brand.muted)),
+            ],
+            TextButton(onPressed: _billing.restore, child: const Text('Restore purchase')),
             if (plans[sel].hasOffer) ...[
               Text(
                 '${plans[sel].isLaunchOffer ? 'Launch offer for new subscribers: ' : ''}'

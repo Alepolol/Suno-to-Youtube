@@ -21,7 +21,7 @@ class BillingService extends ChangeNotifier {
 
   static const productId = 'suno_pro';
 
-  final _iap = InAppPurchase.instance;
+  late final _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _sub;
 
   bool available = false;
@@ -30,15 +30,34 @@ class BillingService extends ChangeNotifier {
   String? error;
   List<ProPlan> plans = const [];
 
-  /// Call once at app start.
+  /// A calm message under the buttons (not an error), or null.
+  String? note;
+
+  /// Call at app start, and again when the Pro screen opens. If Google Play
+  /// couldn't be reached last time (e.g. no internet), this tries again, so
+  /// people don't have to restart the app to be able to buy.
   Future<void> init() async {
-    available = await _iap.isAvailable();
-    if (!available) {
+    if (_starting || plans.isNotEmpty) return;
+    _starting = true;
+    loading = true;
+    error = null;
+    try {
+      await _connect();
+    } catch (_) {
+      // Play is unreachable. The Pro screen says so and can try again.
+    } finally {
+      _starting = false;
       loading = false;
       notifyListeners();
-      return;
     }
-    _sub = _iap.purchaseStream.listen(_onPurchases, onError: (Object e) {
+  }
+
+  bool _starting = false;
+
+  Future<void> _connect() async {
+    available = await _iap.isAvailable();
+    if (!available) return;
+    _sub ??= _iap.purchaseStream.listen(onPurchases, onError: (Object e) {
       error = '$e';
       buying = false;
       notifyListeners();
@@ -66,10 +85,25 @@ class BillingService extends ChangeNotifier {
     if (!_sawActive && plans.isNotEmpty) await ProStatus.instance.setPaid(false);
   }
 
+  /// The "Restore purchase" button: checks again and says what it found.
+  Future<void> restore() async {
+    error = null;
+    note = 'Checking with Google Play...';
+    notifyListeners();
+    try {
+      await refresh();
+      note = _sawActive ? null : 'No Pro subscription found on this Google account.';
+    } catch (_) {
+      note = 'Couldn\'t reach Google Play. Check your internet and try again.';
+    }
+    notifyListeners();
+  }
+
   bool _sawActive = false;
 
   Future<void> buy(ProPlan plan) async {
     error = null;
+    note = null;
     buying = true;
     notifyListeners();
     final param = GooglePlayPurchaseParam(
@@ -93,22 +127,30 @@ class BillingService extends ChangeNotifier {
     }
   }
 
-  Future<void> _onPurchases(List<PurchaseDetails> list) async {
+  /// Handles Google Play's answers: bought, cancelled, failed or pending.
+  @visibleForTesting
+  Future<void> onPurchases(List<PurchaseDetails> list) async {
     for (final p in list) {
-      if (p.productID != productId) continue;
+      // When someone closes the checkout, or it fails, Google Play sends the
+      // answer with an EMPTY product ID. Don't skip those, or the Subscribe
+      // button stays stuck on "Opening Google Play...".
+      if (p.productID.isNotEmpty && p.productID != productId) continue;
       switch (p.status) {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
+          buying = false;
+          if (p.productID != productId) break; // only a real suno_pro purchase unlocks Pro
           _sawActive = true;
           await ProStatus.instance.setPaid(true);
-          buying = false;
         case PurchaseStatus.error:
           error = p.error?.message ?? 'Purchase failed.';
           buying = false;
         case PurchaseStatus.canceled:
           buying = false;
         case PurchaseStatus.pending:
-          break; // e.g. paying by cash at a shop: wait for it to clear
+          // E.g. paying by cash at a shop: Pro turns on once it clears.
+          buying = false;
+          note = 'Payment is pending. Pro turns on once Google Play confirms it.';
       }
       // Google refunds purchases that are never "completed", so always do it.
       if (p.pendingCompletePurchase) await _iap.completePurchase(p);

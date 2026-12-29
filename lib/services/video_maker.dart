@@ -233,7 +233,20 @@ class VideoMaker {
     final dir = await getApplicationSupportDirectory();
     final folder = Directory('${dir.path}/videos');
     await folder.create(recursive: true);
+    await removeOldVideos(folder);
     return '${folder.path}/${safeFileName(title)}.mp4';
+  }
+}
+
+/// Deletes finished videos older than [keep] from the app's own folder, so
+/// it doesn't fill up the phone. Copies saved to the Gallery are separate
+/// and never touched. A week leaves YouTube plenty of time to upload.
+Future<void> removeOldVideos(Directory folder, {Duration keep = const Duration(days: 7)}) async {
+  final limit = DateTime.now().subtract(keep);
+  await for (final f in folder.list()) {
+    try {
+      if (f is File && (await f.lastModified()).isBefore(limit)) await f.delete();
+    } catch (_) {} // never stop a new video because an old one won't delete
   }
 }
 
