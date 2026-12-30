@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/brand.dart';
+import '../tutorial/tutorial_screen.dart';
 import 'privacy_screen.dart';
 
 /// The i button at the top of every step: privacy, licences and contact.
@@ -31,6 +32,12 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 4),
             const Text('By Optimist Creative Studio', style: TextStyle(color: Brand.muted, fontSize: 15)),
             const SizedBox(height: 20),
+            _Row(
+              icon: Icons.slideshow_rounded,
+              title: 'How it works',
+              subtitle: 'See the quick tutorial again',
+              onTap: () => TutorialScreen.open(context),
+            ),
             _Row(
               icon: Icons.shield_outlined,
               title: 'Privacy policy',

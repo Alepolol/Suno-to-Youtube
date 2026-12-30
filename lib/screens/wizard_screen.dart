@@ -42,6 +42,7 @@ import 'steps/extras_step.dart';
 import 'steps/publish_step.dart';
 import 'steps/album_step.dart';
 import 'steps/song_step.dart';
+import 'tutorial/tutorial_screen.dart';
 
 /// The whole app: four screens (song, cover, extras, publish), one at a time.
 /// The choices themselves live in [VideoDraft]; this file moves between
@@ -92,8 +93,11 @@ class _WizardScreenState extends State<WizardScreen> {
     _draft.loadStyle();
     _loadCredit();
     _sync.addListener(_onSyncChanged);
-    // Testers: one-time "thank you, Pro is free" surprise.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // First launch: the slide tutorial, then (testers only) the
+    // one-time "thank you, Pro is free" surprise.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await TutorialScreen.maybeShow(context);
       if (mounted) TesterThanksSheet.maybeShow(context);
     });
   }
