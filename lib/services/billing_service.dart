@@ -4,6 +4,8 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'play_ownership.dart';
+import 'play_problem.dart';
 import 'pro_plan.dart';
 import 'pro_status.dart';
 
@@ -27,7 +29,15 @@ class BillingService extends ChangeNotifier {
   bool available = false;
   bool loading = true;
   bool buying = false;
+
+  /// What went wrong with the last purchase, in plain words, or null.
   String? error;
+
+  /// Google's own reason for [error], shown small under it.
+  String? errorDetail;
+
+  /// Why the plans couldn't be shown (no Play, no plans, an error), or null.
+  PlayProblem? loadProblem;
   List<ProPlan> plans = const [];
 
   /// A calm message under the buttons (not an error), or null.
@@ -40,11 +50,13 @@ class BillingService extends ChangeNotifier {
     if (_starting || plans.isNotEmpty) return;
     _starting = true;
     loading = true;
-    error = null;
+    loadProblem = null;
+    notifyListeners();
     try {
       await _connect();
-    } catch (_) {
-      // Play is unreachable. The Pro screen says so and can try again.
+    } catch (e) {
+      // Play is unreachable. The Pro screen says why and can try again.
+      loadProblem = PlayProblem.fromError(e);
     } finally {
       _starting = false;
       loading = false;
@@ -56,9 +68,12 @@ class BillingService extends ChangeNotifier {
 
   Future<void> _connect() async {
     available = await _iap.isAvailable();
-    if (!available) return;
+    if (!available) {
+      loadProblem = PlayProblem.notAvailable;
+      return;
+    }
     _sub ??= _iap.purchaseStream.listen(onPurchases, onError: (Object e) {
-      error = '$e';
+      _setError(PlayProblem.fromError(e));
       buying = false;
       notifyListeners();
     });
@@ -70,39 +85,70 @@ class BillingService extends ChangeNotifier {
     final res = await _iap.queryProductDetails({productId});
     plans = plansFromPlay(res.productDetails.whereType<GooglePlayProductDetails>());
     loading = false;
-    if (res.error != null) error = res.error!.message;
+    loadProblem = plansProblem(res, plans);
     notifyListeners();
   }
 
-  /// Asks Google Play which subscriptions this account owns right now.
-  /// If none come back shortly, Pro is turned off (e.g. it was cancelled).
-  /// Only when Play was reachable (plans loaded), so being offline never
-  /// takes Pro away from a paying user.
-  Future<void> refresh() async {
-    _sawActive = false;
-    await _iap.restorePurchases();
-    await Future<void>.delayed(const Duration(seconds: 3));
-    if (!_sawActive && plans.isNotEmpty) await ProStatus.instance.setPaid(false);
+  /// Why no plans can be shown, from Google's answer (null when there are plans).
+  @visibleForTesting
+  static PlayProblem? plansProblem(ProductDetailsResponse res, List<ProPlan> plans) {
+    if (plans.isNotEmpty) return null;
+    if (res.error != null) return PlayProblem.fromError(res.error);
+    return PlayProblem.noPlans(productId);
+  }
+
+  void _setError(PlayProblem p) {
+    error = p.plain;
+    errorDetail = p.detail;
+  }
+
+  /// Asks Google Play which subscriptions this account owns right now, and
+  /// switches Pro on or off ONLY when Play gives a clear answer. Offline, a
+  /// slow Play Store or an error keeps the last known status, so a paying
+  /// user never loses Pro for a moment.
+  ///
+  /// Returns Play's answer (see [ownsProduct]).
+  Future<bool?> refresh() async {
+    // Also replays the purchases through [onPurchases], which confirms
+    // ("completes") any that weren't yet, so Google never refunds them.
+    _iap.restorePurchases().ignore();
+    bool? owns;
+    try {
+      final android = _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+      final res = await android.queryPastPurchases();
+      owns = ownsProduct(error: res.error, owned: res.pastPurchases, productId: productId);
+    } catch (_) {
+      owns = null;
+    }
+    await applyOwnership(owns);
+    return owns;
+  }
+
+  /// Pro on for true, off for false, unchanged for null (no clear answer).
+  @visibleForTesting
+  Future<void> applyOwnership(bool? owns) async {
+    if (owns == null) return;
+    await ProStatus.instance.setPaid(owns);
   }
 
   /// The "Restore purchase" button: checks again and says what it found.
   Future<void> restore() async {
     error = null;
+    errorDetail = null;
     note = 'Checking with Google Play...';
     notifyListeners();
-    try {
-      await refresh();
-      note = _sawActive ? null : 'No Pro subscription found on this Google account.';
-    } catch (_) {
-      note = 'Couldn\'t reach Google Play. Check your internet and try again.';
-    }
+    final owns = await refresh();
+    note = switch (owns) {
+      true => null,
+      false => 'No Pro subscription found on this Google account.',
+      null => 'Couldn\'t reach Google Play. Check your internet and try again.',
+    };
     notifyListeners();
   }
 
-  bool _sawActive = false;
-
   Future<void> buy(ProPlan plan) async {
     error = null;
+    errorDetail = null;
     note = null;
     buying = true;
     notifyListeners();
@@ -121,7 +167,7 @@ class BillingService extends ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
-      error = '$e';
+      _setError(PlayProblem.fromError(e));
       buying = false;
       notifyListeners();
     }
@@ -140,10 +186,9 @@ class BillingService extends ChangeNotifier {
         case PurchaseStatus.restored:
           buying = false;
           if (p.productID != productId) break; // only a real suno_pro purchase unlocks Pro
-          _sawActive = true;
           await ProStatus.instance.setPaid(true);
         case PurchaseStatus.error:
-          error = p.error?.message ?? 'Purchase failed.';
+          _setError(PlayProblem.fromError(p.error ?? 'Purchase failed.'));
           buying = false;
         case PurchaseStatus.canceled:
           buying = false;

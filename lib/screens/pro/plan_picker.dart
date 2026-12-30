@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/billing_service.dart';
+import '../../services/play_problem.dart';
 import '../../services/pro_plan.dart';
 import '../../services/pro_status.dart';
 import '../../theme/brand.dart';
 import '../../widgets/gradient_button.dart';
 import '../about/privacy_screen.dart';
 import 'plan_card.dart';
+import 'play_problem_note.dart';
 
 /// The buying part of the upgrade screen: monthly/yearly cards with
 /// Google Play's prices, a Subscribe button, and Restore.
@@ -37,15 +39,14 @@ class _PlanPickerState extends State<PlanPicker> {
         if (ProStatus.instance.isPro && !ProStatus.instance.previewOn) {
           return const _Note('You have Pro. Thank you for supporting the app! 🙏');
         }
-        if (!_billing.available) {
-          return const _Note('Google Play isn\'t available on this device right now.');
-        }
         if (_billing.loading) {
           return const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()));
         }
         final plans = _billing.plans;
         if (plans.isEmpty) {
-          return const _Note('Pro plans aren\'t available yet. Check back soon.');
+          // Google's own reason, so testers and support emails know what's wrong.
+          final problem = _billing.loadProblem ?? PlayProblem.noPlans(BillingService.productId);
+          return PlayProblemNote(problem: problem, onRetry: _billing.init);
         }
         final sel = _selected.clamp(0, plans.length - 1);
         return Column(
@@ -67,6 +68,7 @@ class _PlanPickerState extends State<PlanPicker> {
             if (_billing.error != null) ...[
               const SizedBox(height: 8),
               Text(_billing.error!, textAlign: TextAlign.center, style: const TextStyle(color: Brand.youtubeRed)),
+              if (_billing.errorDetail != null) PlayDetailLine(_billing.errorDetail!),
             ],
             if (_billing.note != null) ...[
               const SizedBox(height: 8),

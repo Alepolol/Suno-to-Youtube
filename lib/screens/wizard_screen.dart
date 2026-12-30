@@ -14,6 +14,7 @@ import '../services/lyrics/embedded_lyrics.dart';
 import '../services/lyrics/lyrics_sync_job.dart';
 import '../services/gallery_service.dart';
 import '../services/share_service.dart';
+import '../services/review_prompt.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
 import '../models/album_track.dart';
@@ -259,6 +260,8 @@ class _WizardScreenState extends State<WizardScreen> {
       await _refreshRemaining();
     }
     _draft.setVideo(path);
+    // Google's rating pop-up, once, after the 2nd video (not awaited).
+    ReviewPrompt.instance.afterVideo().ignore();
   }
 
   /// The job the current video was made with (the Shorts copy its look).

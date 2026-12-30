@@ -22,6 +22,10 @@ class VideoFileProvider : FileProvider()
 object VideoShare {
     fun register(activity: Activity, messenger: BinaryMessenger) {
         MethodChannel(messenger, "suno/share").setMethodCallHandler { call, result ->
+            if (call.method == "shareText") {
+                shareText(activity, call.argument<String>("text") ?: "", result)
+                return@setMethodCallHandler
+            }
             if (call.method != "shareVideo") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -45,6 +49,20 @@ object VideoShare {
             } catch (e: Exception) {
                 result.error("share_failed", e.message, null)
             }
+        }
+    }
+
+    /** "Share OptiRender" in About: a line of text with the Play Store link. */
+    private fun shareText(activity: Activity, text: String, result: MethodChannel.Result) {
+        try {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            activity.startActivity(Intent.createChooser(send, null))
+            result.success(null)
+        } catch (e: Exception) {
+            result.error("share_failed", e.message, null)
         }
     }
 }

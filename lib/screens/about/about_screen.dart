@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/app_links.dart';
 import '../../theme/brand.dart';
+import '../pro/founder_code_dialog.dart';
 import '../tutorial/tutorial_screen.dart';
 import 'privacy_screen.dart';
 
@@ -49,6 +51,20 @@ class AboutScreen extends StatelessWidget {
               title: 'Get help',
               subtitle: '$_email · tap to copy',
               onTap: () => _copyEmail(context),
+              // Hidden way in for founding testers on a new phone.
+              onLongPress: () => askForFounderCode(context),
+            ),
+            _Row(
+              icon: Icons.star_outline_rounded,
+              title: 'Rate OptiRender',
+              subtitle: 'A quick review helps other musicians find it',
+              onTap: () => AppLinks.rate(),
+            ),
+            _Row(
+              icon: Icons.share_outlined,
+              title: 'Share OptiRender',
+              subtitle: 'Send the app to a friend who makes music',
+              onTap: () => AppLinks.share(),
             ),
             _Row(
               icon: Icons.code_rounded,
@@ -64,11 +80,12 @@ class AboutScreen extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  const _Row({required this.icon, required this.title, required this.subtitle, required this.onTap, this.onLongPress});
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) => ListTile(
@@ -78,5 +95,6 @@ class _Row extends StatelessWidget {
         subtitle: Text(subtitle, style: const TextStyle(color: Brand.muted)),
         trailing: const Icon(Icons.chevron_right_rounded, color: Brand.muted),
         onTap: onTap,
+        onLongPress: onLongPress,
       );
 }

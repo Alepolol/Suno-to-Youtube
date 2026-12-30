@@ -1,6 +1,10 @@
 # Builds the Android app in the cloud, only when started by hand
-# (Actions tab > Build APK > Run workflow, then pick main, launch-paid or v2).
+# (Actions tab > Build APK > Run workflow, then pick a branch).
 # Pushing code does NOT build anymore, to save GitHub Actions minutes.
+#
+# ONLY launch-paid makes a real build for Google Play (with the .aab).
+# Every other branch, main included, makes a PREVIEW: an APK for your own
+# phone with a test unlock button, and no .aab, so it can't go to Play.
 # The finished APK appears under "Releases" on the repo page,
 # so you can download and install it straight from your phone.
 name: Build APK
@@ -44,43 +48,54 @@ jobs:
       # arm64 only: that's every modern Android phone, and it keeps the APK small.
       - env:
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} ${{ github.ref_name != 'main' && github.ref_name != 'launch-paid' && '--dart-define=PREVIEW=true' || '' }}
+        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} ${{ github.ref_name != 'launch-paid' && '--dart-define=PREVIEW=true' || '' }}
 
       # The .aab file is what Google Play wants. It has every phone type inside;
-      # Play sends each phone only the part it needs.
-      - env:
+      # Play sends each phone only the part it needs. Made ONLY on launch-paid,
+      # so a preview or a tester build can never be uploaded to Play by mistake.
+      - if: github.ref_name == 'launch-paid'
+        env:
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: flutter build appbundle --release --build-number=${{ github.run_number }} ${{ github.ref_name != 'main' && github.ref_name != 'launch-paid' && '--dart-define=PREVIEW=true' || '' }}
+        run: flutter build appbundle --release --build-number=${{ github.run_number }}
 
       - name: Rename files
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk suno-to-youtube-build-${{ github.run_number }}.apk
-          cp build/app/outputs/bundle/release/app-release.aab suno-to-youtube-build-${{ github.run_number }}.aab
+          if [ -f build/app/outputs/bundle/release/app-release.aab ]; then
+            cp build/app/outputs/bundle/release/app-release.aab suno-to-youtube-build-${{ github.run_number }}.aab
+          fi
 
       # Reads the tester switch (lib/config/edition.dart) so the release
       # notes can warn while Pro is free for everyone.
       - name: Check tester switch
         id: edition
         run: |
-          if grep -q "kTesterEdition = true" lib/config/edition.dart; then
+          if [ "${{ github.ref_name }}" = "launch-paid" ] && grep -q "kTesterEdition = true" lib/config/edition.dart; then
+            echo "::error::The tester switch is ON in launch-paid. That would give every Play user Pro for free. Set kTesterEdition = false first."
+            exit 1
+          fi
+          if [ "${{ github.ref_name }}" != "launch-paid" ]; then
+            echo "note=🧪 PREVIEW build (not for Play): has a test unlock button, and no .aab." >> "$GITHUB_OUTPUT"
+          elif grep -q "kTesterEdition = true" lib/config/edition.dart; then
             echo "note=⚠️ TESTER EDITION: Pro is FREE in this build. Closed testing only. NOT for production." >> "$GITHUB_OUTPUT"
           else
             echo "note=✅ Normal edition: Pro is paid. OK for production." >> "$GITHUB_OUTPUT"
           fi
 
-      # main and launch-paid = real builds for Play. v2 = preview builds for trying new features.
+      # launch-paid = real builds for Play. Every other branch = previews.
       - name: Publish as a Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ (github.ref_name == 'main' || github.ref_name == 'launch-paid') && 'build' || 'v2-preview' }}-${{ github.run_number }}
-          name: ${{ (github.ref_name == 'main' || github.ref_name == 'launch-paid') && 'Build' || 'v2 PREVIEW (not for Play)' }} ${{ github.run_number }}
-          prerelease: ${{ github.ref_name != 'main' && github.ref_name != 'launch-paid' }}
+          tag_name: ${{ github.ref_name == 'launch-paid' && 'build' || 'v2-preview' }}-${{ github.run_number }}
+          name: ${{ github.ref_name == 'launch-paid' && 'Build' || 'PREVIEW (not for Play)' }} ${{ github.run_number }}
+          prerelease: ${{ github.ref_name != 'launch-paid' }}
           target_commitish: ${{ github.sha }}
           body: |
             ${{ steps.edition.outputs.note }}
 
             📱 Install on phone: download the .apk
             🏪 For Google Play only: the .aab (phones can't open this one)
+          fail_on_unmatched_files: false
           files: |
             suno-to-youtube-build-${{ github.run_number }}.apk
             suno-to-youtube-build-${{ github.run_number }}.aab

@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/pro_status.dart';
 import '../../theme/brand.dart';
 
-/// On the Pro screen: founders see a thank-you card; everyone else gets a
-/// small "Have a founder code?" link (for testers on a new phone).
+/// On the Pro screen: founders see a thank-you card. Everyone else sees
+/// nothing here (the founder code is entered from About, see
+/// founder_code_dialog.dart).
 class FounderSection extends StatelessWidget {
   const FounderSection({super.key});
 
@@ -12,41 +13,9 @@ class FounderSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: ProStatus.instance,
-      builder: (context, _) {
-        if (ProStatus.instance.isFounder) return const _FounderCard();
-        return TextButton(
-          onPressed: () => _askForCode(context),
-          child: const Text('Have a founder code?'),
-        );
-      },
+      builder: (context, _) =>
+          ProStatus.instance.isFounder ? const _FounderCard() : const SizedBox.shrink(),
     );
-  }
-
-  Future<void> _askForCode(BuildContext context) async {
-    final field = TextEditingController();
-    final code = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Founder code'),
-        content: TextField(
-          controller: field,
-          autofocus: true,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(hintText: 'Type your code'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, field.text), child: const Text('Unlock')),
-        ],
-      ),
-    );
-    field.dispose();
-    if (code == null || !context.mounted) return;
-    final ok = await ProStatus.instance.redeemFounderCode(code);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(ok ? 'Welcome back, founder! Pro is yours for life 🎁' : 'That code didn\'t work. Check it and try again.'),
-    ));
   }
 }
 
