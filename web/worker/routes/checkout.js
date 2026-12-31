@@ -12,7 +12,7 @@ export async function checkout(request, env) {
   }
   const order = { order_id: randomId(12), pro_key: randomId(24), email: email.trim().toLowerCase(), plan };
   await insertOrder(env, order);
-  const site = env.SITE_URL;
+  const site = env.SITE_URL || new URL(request.url).origin;
   const purchase = await createPurchase(env, {
     email: order.email,
     product: PLANS[plan].name,

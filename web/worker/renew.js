@@ -22,7 +22,7 @@ export async function renewAll(env, now = Date.now()) {
       const plan = PLANS[sub.plan];
       const p = await createPurchase(env, {
         email: sub.email, product: plan.name, price: plan.price, reference: sub.order_id,
-        saveCard: false, callback: `${env.SITE_URL}/api/chip/callback`,
+        saveCard: false, callback: env.SITE_URL ? `${env.SITE_URL}/api/chip/callback` : undefined,
       });
       const charged = await chargeSavedCard(env, p.id, sub.token_id);
       // "paid" now, or "pending_charge" (the callback will finish it).
