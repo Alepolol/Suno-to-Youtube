@@ -9,6 +9,7 @@ import { renderExtras, setupExtras } from './ui/steps/extras.js';
 import { renderPublish, setupPublish } from './ui/steps/publish.js';
 import { renderLive, setupLive } from './ui/live-preview.js';
 import { setupLyrics } from './ui/lyrics-sheet.js';
+import { setupDemo, stopDemo } from './ui/demo-player.js';
 import { setupPaywall, renderPaywall, openPro, proMessage } from './ui/paywall.js';
 import { drawIcons } from './ui/icons.js';
 import { loadFont } from './render/lyric-styles.js';
@@ -60,6 +61,10 @@ async function start() {
   setupExtras(openPro);
   setupLive();
   setupLyrics();
+  setupDemo();
+  document.getElementById('heroPro').addEventListener('click', () => openPro());
+  // One sound at a time: the user's preview pauses the demo.
+  document.getElementById('livePlay').addEventListener('click', stopDemo);
   setupPublish(openPro);
   setupPaywall();
   const problem = browserProblem();

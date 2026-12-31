@@ -97,11 +97,15 @@ function findDrops(all, fps) {
     const after = avg(i, i + 2);
     if (after > before * 2.5 && after > loudest * 0.35 && (!drops.length || i - drops[drops.length - 1] >= 15)) drops.push(i);
   }
-  // Land on the first strong hit of the drop's first second.
+  // Land on the first big hit around the jump: the first frame that gets
+  // to half of the loudest frame nearby.
   return Float32Array.from(drops.slice(0, 6).map((s) => {
-    let best = s * sec, bestV = 0;
-    for (let k = s * sec; k < Math.min(all.length, (s + 1) * sec); k++) if (all[k] > bestV) { bestV = all[k]; best = k; }
-    return best / fps;
+    const from = Math.max(0, (s - 1) * sec), to = Math.min(all.length, (s + 2) * sec);
+    let top = 0;
+    for (let k = from; k < to; k++) top = Math.max(top, all[k]);
+    let k = from;
+    while (k < to - 1 && all[k] < top * 0.5) k++;
+    return k / fps;
   }));
 }
 

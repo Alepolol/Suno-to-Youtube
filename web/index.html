@@ -20,11 +20,30 @@
           <svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16z"/></svg>
         </button>
       </div>
-      <p class="muted">Your song and cover become a music video, made right here. Nothing is uploaded.</p>
     </header>
 
     <p id="problem" class="notice" hidden></p>
 
+    <!-- Intro: what it makes, with a demo you can play right away -->
+    <section class="hero">
+      <div class="hero-text">
+        <h2 class="hero-title">Turn your song into a <span class="grad-text">music video</span></h2>
+        <p class="hero-sub">Add your cover, a moving sound wave, lyrics and beat effects. Made right here in your browser, ready for YouTube, Shorts, Instagram and TikTok.</p>
+        <div class="hero-points">
+          <span>No sign-up</span><span>No watermark</span><span>Nothing uploaded</span><span>3 free videos a day</span>
+        </div>
+        <a class="go hero-go" href="#make-start">Make your video</a>
+      </div>
+      <div class="demo">
+        <div class="demo-frame">
+          <canvas id="demoCanvas" class="preview"></canvas>
+          <button class="demo-play" id="demoPlay" aria-label="Play the demo"></button>
+        </div>
+        <p class="hint center">Demo: sound wave, karaoke lyrics and beat effects. Press play (sound on).</p>
+      </div>
+    </section>
+
+    <span id="make-start"></span>
     <!-- Phone: one column. Wide screen: steps on the left, preview and Make video on the right. -->
     <div class="layout">
     <div class="col-main">
@@ -195,12 +214,73 @@
     </section>
     </aside>
     </div>
+    <!-- How it works -->
+    <section class="info">
+      <h2 class="info-title">How it works</h2>
+      <div class="cards three">
+        <div class="card"><span class="big-num">1</span><b>Pick your song</b><p>MP3, M4A or WAV. Songs from Suno work straight away, lyrics and all.</p></div>
+        <div class="card"><span class="big-num">2</span><b>Add your cover</b><p>Any photo or artwork. Pick the shape: YouTube, Shorts, square or Instagram.</p></div>
+        <div class="card"><span class="big-num">3</span><b>Make it yours</b><p>Turn on the wave, lyrics and beat effects, watch it live, then tap Make video.</p></div>
+      </div>
+    </section>
+
+    <!-- What you get -->
+    <section class="info">
+      <h2 class="info-title">Everything in one place</h2>
+      <div class="cards grid">
+        <div class="card"><span class="tile-icon" data-icon="wave"></span><b>Sound wave <i class="free-badge">FREE</i></b><p>Moves with your song. 6 styles and 11 colour themes with Pro.</p></div>
+        <div class="card"><span class="tile-icon" data-icon="title"></span><b>Title card <i class="free-badge">FREE</i></b><p>Song name and artist fade in at the start.</p></div>
+        <div class="card"><span class="tile-icon" data-icon="lyrics"></span><b>Lyric videos <i class="pro-badge">PRO</i></b><p>Paste and tap along once. 17 fonts, 5 effects, 7 animations including karaoke.</p></div>
+        <div class="card"><span class="tile-icon" data-icon="beat"></span><b>Moves with the beat <i class="pro-badge">PRO</i></b><p>Your picture pulses, flashes or shakes on every hit, and goes big on the drop.</p></div>
+        <div class="card"><span class="tile-icon" data-icon="photos"></span><b>Photo slideshow <i class="pro-badge">PRO</i></b><p>Up to 10 photos that fade through the song.</p></div>
+        <div class="card"><span class="tile-icon" data-icon="zoom"></span><b>Moving picture <i class="pro-badge">PRO</i></b><p>A slow zoom in and out, like a film.</p></div>
+      </div>
+    </section>
+
+    <!-- Prices -->
+    <section class="info">
+      <h2 class="info-title">Simple prices</h2>
+      <div class="cards two">
+        <div class="card price">
+          <b>Free</b>
+          <p class="amount">RM0</p>
+          <ul class="perks"><li>3 videos a day</li><li>Classic sound wave</li><li>Title card</li><li>Up to 1080p, no watermark</li></ul>
+          <a class="small-btn wide center-text" href="#make-start">Start free</a>
+        </div>
+        <div class="card price best">
+          <b>Pro</b>
+          <p class="amount">RM5.49<span> a month</span></p>
+          <p class="hint">or RM53.99 a year</p>
+          <ul class="perks"><li>Unlimited videos</li><li>Lyric videos</li><li>Beat effects</li><li>Slideshow, moving picture, all waves and colours</li></ul>
+          <button class="go" id="heroPro">Get Pro</button>
+        </div>
+      </div>
+      <p class="hint center">Paid securely by card or online banking through CHIP. Stop renewing any time.</p>
+    </section>
+
+    <!-- FAQ -->
+    <section class="info">
+      <h2 class="info-title">Questions</h2>
+      <div class="faq">
+        <details><summary>Is my song uploaded anywhere?</summary><p>No. Your song and pictures stay on your device. The video is made inside your browser.</p></details>
+        <details><summary>Does it work with Suno songs?</summary><p>Yes. Suno MP3 and M4A files work, and if the lyrics are inside the file, OptiRender finds them for you.</p></details>
+        <details><summary>Can I use it on my phone?</summary><p>Yes, on phones and computers. Keep the tab open and on screen while your video is being made.</p></details>
+        <details><summary>How long does a video take?</summary><p>It depends on your device and the song's length. Newer phones and computers are faster. You'll see a progress bar and the time left.</p></details>
+        <details><summary>Do I need an account?</summary><p>No. Free videos need nothing. When you buy Pro you get a Pro key, which you can use on your other devices.</p></details>
+        <details><summary>How do I cancel Pro?</summary><p>Tap the i button at the top, then Stop renewing. Pro stays on until the end of the time you paid for.</p></details>
+        <details><summary>Is there an Android app?</summary><p>Yes, OptiRender is on <a href="https://play.google.com/store/apps/details?id=com.optimistcreative.suno_to_youtube">Google Play</a>. Its Pro is bought there, separately.</p></details>
+      </div>
+    </section>
+
     <footer class="foot">
-      <a href="/suno-to-youtube/">Suno to YouTube</a>
-      <a href="/mp3-to-video/">MP3 to video</a>
-      <a href="/lyric-video-maker/">Lyric video maker</a>
-      <a href="/audio-to-video/">Audio to video</a>
-      <a href="/music-visualizer/">Music visualizer</a>
+      <div class="foot-links">
+        <a href="/suno-to-youtube/">Suno to YouTube</a>
+        <a href="/mp3-to-video/">MP3 to video</a>
+        <a href="/lyric-video-maker/">Lyric video maker</a>
+        <a href="/audio-to-video/">Audio to video</a>
+        <a href="/music-visualizer/">Music visualizer</a>
+      </div>
+      <p>OptiRender by Optimist Creative Studio.</p>
     </footer>
   </main>
 

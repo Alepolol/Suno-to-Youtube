@@ -26,6 +26,7 @@ await import(`${web}/src/main.js`);
 await new Promise((r) => setTimeout(r, 50));
 const $ = (id) => w.document.getElementById(id);
 const fakeAudio = { duration: 65, sampleRate: 48000, numberOfChannels: 2, length: 48000 * 65, getChannelData: () => new Float32Array(48000 * 65) };
+console.log('demo drawn:', $('demoCanvas').width, 'x', $('demoCanvas').height, '| faq', w.document.querySelectorAll('.faq details').length);
 const shown = (n) => !w.document.querySelector(`.step[data-step="${n}"]`).hidden;
 console.log('start: song shown', shown(0), '| cover hidden', !shown(1), '| make hidden', !shown(3));
 set({ songFile: { name: 'my_song.mp3' }, audio: fakeAudio });
