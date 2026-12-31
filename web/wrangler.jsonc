@@ -12,6 +12,8 @@
     { "binding": "DB", "database_name": "optirender", "database_id": "c0afa994-f670-42a4-a4d9-2a5943dc899d" }
   ],
   "triggers": { "crons": ["0 1 * * *"] },
+  // Keep variables added in the dashboard when a new build deploys.
+  "keep_vars": true,
   "vars": {
     "CHIP_API": "https://gate.chip-in.asia/api/v1",
     "SITE_URL": ""
