@@ -161,3 +161,14 @@ details { margin-top: 14px; }
   padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 10; max-width: 90vw;
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* One long page: each part is a numbered block, shown once the one
+   before it is done. */
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo { width: 40px; height: 40px; border-radius: 10px; }
+.step { flex: none; margin-bottom: 34px; animation: rise .3s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.sec-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.sec-head h2 { font-size: 24px; line-height: 1.2; }
+.sec-head .muted { margin-top: 2px; font-size: 14px; }
+.num { width: 30px; height: 30px; border-radius: 50%; background: var(--grad); display: grid; place-items: center; font-weight: 800; flex: none; margin-top: 2px; }

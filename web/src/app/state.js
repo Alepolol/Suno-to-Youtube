@@ -4,7 +4,6 @@
 const listeners = new Set();
 
 export const state = {
-  step: 0,
   songFile: null, // the File the user picked
   audio: null, // decoded AudioBuffer
   coverFiles: [], // picture Files (more than 1 = slideshow)

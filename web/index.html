@@ -12,23 +12,22 @@
 </head>
 <body>
   <main class="app">
-    <!-- Header: progress bars, step count, title (same as the Android app) -->
+    <!-- One long page: song, cover, extras, then Make video. -->
     <header class="head">
-      <div class="bars" id="bars"></div>
       <div class="row-between">
-        <span class="step-count" id="stepCount">STEP 1 OF 4</span>
+        <div class="brand"><img src="/icon-512.png" alt="" class="logo" /><h1 class="grad-text">OptiRender</h1></div>
         <button class="icon-btn" id="openPro" aria-label="Pro and about">
           <svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16z"/></svg>
         </button>
       </div>
-      <h1 class="grad-text" id="stepTitle">Your song</h1>
-      <p class="muted" id="stepSub">Pick your track.</p>
+      <p class="muted">Your song and cover become a music video, made right here. Nothing is uploaded.</p>
     </header>
 
     <p id="problem" class="notice" hidden></p>
 
     <!-- Step 1: song -->
     <section class="step" data-step="0">
+      <div class="sec-head"><span class="num">1</span><div><h2 class="grad-text">Your song</h2><p class="muted">Pick your track.</p></div></div>
       <button class="pick" id="songPick">
         <span class="pick-icon" data-icon="music"></span>
         <span class="pick-text"><b id="songTitle">Choose a song</b><span id="songSub">An MP3, M4A or WAV</span></span>
@@ -46,6 +45,7 @@
 
     <!-- Step 2: cover and layout -->
     <section class="step" data-step="1" hidden>
+      <div class="sec-head"><span class="num">2</span><div><h2 class="grad-text">Your cover</h2><p class="muted">Pick a picture and how it sits in the frame.</p></div></div>
       <button class="pick" id="coverPick">
         <span class="pick-icon" data-icon="image"></span>
         <span class="pick-text"><b id="coverTitle">Choose a cover</b><span id="coverSub">Any photo or artwork</span></span>
@@ -65,6 +65,7 @@
 
     <!-- Step 3: extras, with the live preview pinned on top -->
     <section class="step" data-step="2" hidden>
+      <div class="sec-head"><span class="num">3</span><div><h2 class="grad-text">Extras</h2><p class="muted">Make it a proper music video. All optional.</p></div></div>
       <div class="live" id="liveBox">
         <div class="live-frame">
           <canvas id="livePreview" class="preview"></canvas>
@@ -102,12 +103,13 @@
           <p class="label">Colours</p>
           <div class="chips" id="themeChips"></div>
         </div>
-        <p class="hint center">Optional. Tap Next to skip.</p>
+        
       </div>
     </section>
 
     <!-- Step 4: make and publish -->
     <section class="step" data-step="3" hidden>
+      <div class="sec-head"><span class="num">4</span><div><h2 class="grad-text">Make your video</h2><p class="muted">Then send it to YouTube.</p></div></div>
       <div class="summary">
         <canvas id="summaryThumb" class="thumb"></canvas>
         <div>
@@ -150,12 +152,6 @@
         <button class="text-btn" id="startOver">Start from scratch</button>
       </div>
     </section>
-
-    <!-- Back / Next, like the app's bottom bar -->
-    <nav class="bottom" id="bottomBar">
-      <button class="text-btn" id="back" hidden>&larr; Back</button>
-      <button class="go" id="next" disabled>Next &rarr;</button>
-    </nav>
   </main>
 
   <!-- Pro sheet (opens from locked extras and the i button) -->

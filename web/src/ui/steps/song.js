@@ -1,8 +1,9 @@
 import { state, set, choose } from '../../app/state.js';
 import { decodeSong, titleFromFile } from '../../app/job.js';
 import { toast } from '../toast.js';
+import { scrollToPart } from '../page.js';
 
-// Step 1: choose the song and set its title (like song_step.dart).
+// Part 1: choose the song and set its title (like song_step.dart).
 const $ = (id) => document.getElementById(id);
 
 function minutes(sec) {
@@ -19,12 +20,13 @@ export function renderSong() {
   if (document.activeElement !== $('title')) $('title').value = state.choices.title;
 }
 
-export async function useSong(file) {
+export async function useSong(file, { scroll = true } = {}) {
   $('songTitle').textContent = `Reading ${file.name}...`;
   try {
     const audio = await decodeSong(file);
     set({ songFile: file, audio, blob: null });
     if (!state.choices.title) choose({ title: titleFromFile(file.name) });
+    if (scroll) scrollToPart(1);
   } catch {
     toast('That song could not be read. Try an MP3, M4A or WAV.');
     renderSong();

@@ -1,10 +1,10 @@
 import {
   Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource,
-  Quality, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec,
+  Quality, getFirstEncodableAudioCodec,
 } from 'mediabunny';
+import { pickEncoding } from './encode-size.js';
 import { copyPlan } from './song-track.js';
 import { drawFrame } from './draw-frame.js';
-import { videoBitrate } from './bitrate.js';
 
 // Builds the MP4 right in the browser. Nothing is uploaded anywhere:
 // each frame is drawn on a canvas and handed to the browser's own video
@@ -19,14 +19,16 @@ export class RenderCancelled extends Error {}
  * @returns {Promise<Blob>} the finished MP4
  */
 export async function makeVideo(job, { onProgress, signal }) {
-  const { width, height, fps, audio } = job;
+  const { fps, audio } = job;
   const seconds = audio.duration;
-  const moving = job.wave || job.zoom;
-  const bitrate = videoBitrate({ width, height, moving });
+  const moving = job.wave || job.zoom || job.framedList.length > 1;
+  // The biggest size and codec this device's encoder accepts.
+  const enc = await pickEncoding(job.width, job.height, moving);
+  if (!enc) throw new Error('This browser cannot make videos. Please update it, or try Chrome on a computer.');
+  const { width, height, bitrate, codec: videoCodec } = enc;
+  const scale = width / job.width;
 
   const format = new Mp4OutputFormat({ fastStart: 'in-memory' });
-  const videoCodec = await getFirstEncodableVideoCodec(['avc'], { width, height, bitrate: new Quality(bitrate) });
-  if (!videoCodec) throw new Error('This browser cannot make H.264 video. Please try Chrome or Edge.');
   const sound = await soundTrack(job);
 
   const output = new Output({ format, target: new BufferTarget() });
@@ -46,6 +48,7 @@ export async function makeVideo(job, { onProgress, signal }) {
     for (let i = 0; i < total; i++) {
       if (signal?.aborted) throw new RenderCancelled('Stopped');
       const t = i / fps;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
       drawFrame(ctx, job, t);
       await video.add(t, 1 / fps);
       if (i % 15 === 0) onProgress?.(i / total);

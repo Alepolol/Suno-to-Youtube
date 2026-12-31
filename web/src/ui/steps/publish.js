@@ -11,7 +11,7 @@ import { drawCover } from './cover.js';
 import { stopPreview } from '../live-preview.js';
 import { toast } from '../toast.js';
 
-// Step 4: make the video, then share it (like publish_step.dart).
+// Part 4: make the video, then share it (like publish_step.dart).
 const $ = (id) => document.getElementById(id);
 let abort = null;
 let startedAt = 0;
@@ -47,7 +47,7 @@ export function renderPublish() {
   $('sumTitle').textContent = c.title || 'Untitled';
   $('sumLayout').textContent = c.shape === 'original' ? SHAPES.original.label : `${SHAPES[c.shape].label} · ${FITS[c.fit]}`;
   $('sumExtras').textContent = extrasSummary();
-  if (state.step === 3 && state.covers.length) drawCover($('summaryThumb'), 200);
+  if (state.covers.length) drawCover($('summaryThumb'), 200);
   const left = state.pro.pro ? null : videosLeftToday();
   $('left').textContent = left == null ? 'Pro: unlimited videos' : `${left} of ${FREE_PER_DAY} free videos left today`;
   $('make').disabled = state.rendering || left === 0;
@@ -60,7 +60,7 @@ export function renderPublish() {
 async function make(openPro) {
   const needsPro = proFeaturesUsed(state.choices, state.covers.length);
   if (needsPro.length && !state.pro.pro) {
-    return openPro(`Your video uses Pro: ${needsPro.join(', ')}. Get Pro, or go back and switch ${needsPro.length > 1 ? 'them' : 'it'} off.`);
+    return openPro(`Your video uses Pro: ${needsPro.join(', ')}. Get Pro, or switch ${needsPro.length > 1 ? 'them' : 'it'} off in Extras above.`);
   }
   stopPreview();
   const job = buildJob({ covers: state.covers, audio: state.audio, songFile: state.songFile, choices: state.choices });
@@ -82,7 +82,7 @@ async function make(openPro) {
   }
 }
 
-export function setupPublish(openPro, startOver) {
+export function setupPublish(openPro) {
   $('make').addEventListener('click', () => make(openPro));
   $('stop').addEventListener('click', () => abort?.abort());
   $('share').addEventListener('click', async () => {
@@ -112,7 +112,7 @@ export function setupPublish(openPro, startOver) {
   $('sameLook').addEventListener('click', () => {
     set({ songFile: null, audio: null, blob: null });
     choose({ title: '' });
-    startOver(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   $('startOver').addEventListener('click', () => {
     if (!confirm('Start from scratch? Your song and pictures are cleared.')) return;

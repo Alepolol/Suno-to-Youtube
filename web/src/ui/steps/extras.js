@@ -5,7 +5,7 @@ import { renderChips } from '../chips.js';
 import { icon } from '../icons.js';
 import { useCovers } from './cover.js';
 
-// Step 3: extras and style (like extras_step.dart and style_controls.dart).
+// Part 3: extras and style (like extras_step.dart and style_controls.dart).
 // Free users see Pro extras locked; tapping one opens the Pro sheet.
 // Wave styles and colours can be tried on the preview by anyone.
 const $ = (id) => document.getElementById(id);

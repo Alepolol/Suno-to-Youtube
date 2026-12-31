@@ -56,7 +56,7 @@ export function setupPaywall() {
     msg('Opening the payment page...');
     $('buy').disabled = true;
     // Keep the user's work, so they come back to it after paying.
-    await saveWork({ songFile: state.songFile, coverFiles: state.coverFiles, choices: state.choices, step: state.step });
+    await saveWork({ songFile: state.songFile, coverFiles: state.coverFiles, choices: state.choices });
     const r = await startCheckout(plan, $('email').value.trim()).catch(() => ({ error: 'Could not reach OptiRender.' }));
     if (r.url) {
       location.href = r.url; // CHIP's own payment page

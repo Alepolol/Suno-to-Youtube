@@ -37,3 +37,13 @@ test('free covers one picture with the Classic wave and colours', () => {
   // With the wave off, its style and colour don't matter.
   assert.deepEqual(proFeaturesUsed({ ...base, wave: false, waveStyle: 'led', theme: 'gold' }, 1), []);
 });
+
+import { sizesToTry } from '../src/render/encode-size.js';
+
+test('sizes to try keep the shape and go down from full size', () => {
+  const s = sizesToTry(1920, 1920);
+  assert.deepEqual(s[0], { width: 1920, height: 1920 });
+  assert.ok(s.some((x) => x.width === 1440 && x.height === 1440));
+  for (const x of s) assert.equal(x.width % 2 + x.height % 2, 0);
+  assert.deepEqual(sizesToTry(1920, 1080)[1], { width: 1600, height: 900 });
+});

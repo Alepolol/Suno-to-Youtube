@@ -24,9 +24,9 @@ async function run(mode, fn) {
   });
 }
 
-export async function saveWork({ songFile, coverFiles, choices, step }) {
+export async function saveWork({ songFile, coverFiles, choices }) {
   try {
-    await run('readwrite', (s) => s.put({ songFile, coverFiles, choices, step, at: Date.now() }, 'current'));
+    await run('readwrite', (s) => s.put({ songFile, coverFiles, choices, at: Date.now() }, 'current'));
   } catch {} // private browsing etc.: the payment still works
 }
 
