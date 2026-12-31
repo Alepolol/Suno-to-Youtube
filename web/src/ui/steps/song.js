@@ -1,7 +1,6 @@
 import { state, set, choose } from '../../app/state.js';
 import { decodeSong, titleFromFile } from '../../app/job.js';
 import { toast } from '../toast.js';
-import { scrollToPart } from '../page.js';
 import { readEmbeddedLyrics } from '../../app/embedded-lyrics.js';
 
 // Part 1: choose the song and set its title (like song_step.dart).
@@ -30,7 +29,8 @@ export async function useSong(file, { scroll = true } = {}) {
     // Timings belong to the old song.
     if (changed && state.choices.lyrics.length) choose({ lyrics: [], lyricText: '' });
     if (!state.choices.title) choose({ title: titleFromFile(file.name) });
-    if (scroll) scrollToPart(1);
+    // Stop at the title so it can be renamed; the cover comes after.
+    if (scroll) setTimeout(() => $('titleBox').scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
   } catch {
     toast('That song could not be read. Try an MP3, M4A or WAV.');
     renderSong();

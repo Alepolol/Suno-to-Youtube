@@ -66,13 +66,13 @@ async function make(openPro) {
     return openPro(`Your video uses Pro: ${needsPro.join(', ')}. Get Pro, or switch ${needsPro.length > 1 ? 'them' : 'it'} off in Extras.`);
   }
   stopPreview();
+  keepScreenOn(); // first, while the tap on Make video still counts
   await loadFont(state.choices.lyricFont);
   const job = buildJob({ covers: state.covers, audio: state.audio, songFile: state.songFile, choices: state.choices });
   abort = new AbortController();
   startedAt = performance.now();
   set({ rendering: true, blob: null });
   showProgress(0);
-  await keepScreenOn();
   try {
     const blob = await makeVideo(job, { signal: abort.signal, onProgress: showProgress });
     if (!state.pro.pro) countOneVideo();
