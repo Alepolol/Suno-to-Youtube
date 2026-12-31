@@ -6,6 +6,7 @@ const listeners = new Set();
 export const state = {
   songFile: null, // the File the user picked
   audio: null, // decoded AudioBuffer
+  embeddedLyrics: null, // lyrics Suno put inside the song file, if any
   coverFiles: [], // picture Files (more than 1 = slideshow)
   covers: [], // the same pictures, ready to draw
   choices: {
@@ -17,6 +18,12 @@ export const state = {
     theme: 'white',
     titleCard: false,
     zoom: false,
+    lyrics: [], // timed lines: { text, start, end } in seconds
+    lyricText: '', // what the user pasted
+    lyricFont: 'clean',
+    lyricEffect: 'shadow',
+    lyricMotion: 'fade',
+    lyricPosition: 'bottom',
   },
   pro: { pro: false },
   blob: null, // the finished MP4

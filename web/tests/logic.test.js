@@ -33,7 +33,7 @@ import { proFeaturesUsed } from '../src/app/pro-rules.js';
 test('free covers one picture with the Classic wave and colours', () => {
   const base = { wave: true, waveStyle: 'classic', theme: 'white' };
   assert.deepEqual(proFeaturesUsed(base, 1), []);
-  assert.deepEqual(proFeaturesUsed({ ...base, waveStyle: 'led', theme: 'gold' }, 3), ['slideshow', 'wave style', 'wave colour']);
+  assert.deepEqual(proFeaturesUsed({ ...base, waveStyle: 'led', theme: 'gold' }, 3), ['slideshow', 'wave style', 'colours']);
   // With the wave off, its style and colour don't matter.
   assert.deepEqual(proFeaturesUsed({ ...base, wave: false, waveStyle: 'led', theme: 'gold' }, 1), []);
 });
@@ -46,4 +46,23 @@ test('sizes to try keep the shape and go down from full size', () => {
   assert.ok(s.some((x) => x.width === 1440 && x.height === 1440));
   for (const x of s) assert.equal(x.width % 2 + x.height % 2, 0);
   assert.deepEqual(sizesToTry(1920, 1080)[1], { width: 1600, height: 900 });
+});
+
+import { planMotion, stateAt, resolveWordOffsets } from '../src/render/lyric-motion.js';
+import { lyricLinesFrom, timeLines } from '../src/app/lyric-text.js';
+
+test('lyric plans always add up to the line length', () => {
+  for (const m of ['none', 'fade', 'slideUp', 'pop', 'typewriter', 'karaoke', 'kinetic']) {
+    const plan = planMotion(m, 'three in the morning phone light on my face', 3.2);
+    const total = plan.reduce((a, f) => a + f.duration, 0);
+    assert.ok(Math.abs(total - 3.2) < 1e-6, `${m} adds up to ${total}`);
+  }
+  assert.equal(stateAt(planMotion('fade', 'hello world', 3), 0).alpha, 0.2);
+  assert.equal(resolveWordOffsets('a bb ccc', null, 2).length, 3);
+});
+
+test('pasted lyrics lose tags and notes; taps become timed lines', () => {
+  assert.deepEqual(lyricLinesFrom('[Verse 1]\nFirst line (softly)\n\nSecond  line'), ['First line', 'Second line']);
+  const t = timeLines(['a', 'b'], [5, 30], { lastEnd: 40 });
+  assert.deepEqual(t, [{ text: 'a', start: 5, end: 15 }, { text: 'b', start: 30, end: 40 }]);
 });

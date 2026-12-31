@@ -1,5 +1,6 @@
 import { state, set, choose } from '../../app/state.js';
 import { buildJob } from '../../app/job.js';
+import { loadFont } from '../../render/lyric-styles.js';
 import { SHAPES, FITS } from '../../render/shapes.js';
 import { makeVideo, RenderCancelled } from '../../render/make-video.js';
 import { videosLeftToday, countOneVideo, FREE_PER_DAY } from '../../app/daily-limit.js';
@@ -20,6 +21,7 @@ function extrasSummary() {
   const c = state.choices;
   return [
     state.covers.length > 1 && `Slideshow: ${state.covers.length} photos`,
+    c.lyrics?.length && `Lyrics: ${c.lyrics.length} lines`,
     c.wave && 'Sound wave',
     c.zoom && 'Moving picture',
     c.titleCard && 'Title card',
@@ -60,9 +62,10 @@ export function renderPublish() {
 async function make(openPro) {
   const needsPro = proFeaturesUsed(state.choices, state.covers.length);
   if (needsPro.length && !state.pro.pro) {
-    return openPro(`Your video uses Pro: ${needsPro.join(', ')}. Get Pro, or switch ${needsPro.length > 1 ? 'them' : 'it'} off in Extras above.`);
+    return openPro(`Your video uses Pro: ${needsPro.join(', ')}. Get Pro, or switch ${needsPro.length > 1 ? 'them' : 'it'} off in Extras.`);
   }
   stopPreview();
+  await loadFont(state.choices.lyricFont);
   const job = buildJob({ covers: state.covers, audio: state.audio, songFile: state.songFile, choices: state.choices });
   abort = new AbortController();
   startedAt = performance.now();
@@ -110,8 +113,8 @@ export function setupPublish(openPro) {
   }
   // Same look: keep the cover and every choice, pick the next song.
   $('sameLook').addEventListener('click', () => {
-    set({ songFile: null, audio: null, blob: null });
-    choose({ title: '' });
+    set({ songFile: null, audio: null, blob: null, embeddedLyrics: null });
+    choose({ title: '', lyrics: [], lyricText: '' }); // lyrics belong to the old song
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   $('startOver').addEventListener('click', () => {

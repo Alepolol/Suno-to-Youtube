@@ -2,6 +2,7 @@ import { state, set, choose } from '../../app/state.js';
 import { decodeSong, titleFromFile } from '../../app/job.js';
 import { toast } from '../toast.js';
 import { scrollToPart } from '../page.js';
+import { readEmbeddedLyrics } from '../../app/embedded-lyrics.js';
 
 // Part 1: choose the song and set its title (like song_step.dart).
 const $ = (id) => document.getElementById(id);
@@ -24,7 +25,10 @@ export async function useSong(file, { scroll = true } = {}) {
   $('songTitle').textContent = `Reading ${file.name}...`;
   try {
     const audio = await decodeSong(file);
-    set({ songFile: file, audio, blob: null });
+    const changed = state.songFile && state.songFile !== file;
+    set({ songFile: file, audio, blob: null, embeddedLyrics: await readEmbeddedLyrics(file) });
+    // Timings belong to the old song.
+    if (changed && state.choices.lyrics.length) choose({ lyrics: [], lyricText: '' });
     if (!state.choices.title) choose({ title: titleFromFile(file.name) });
     if (scroll) scrollToPart(1);
   } catch {

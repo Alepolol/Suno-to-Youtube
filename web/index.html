@@ -25,6 +25,10 @@
 
     <p id="problem" class="notice" hidden></p>
 
+    <!-- Phone: one column. Wide screen: steps on the left, preview and Make video on the right. -->
+    <div class="layout">
+    <div class="col-main">
+
     <!-- Step 1: song -->
     <section class="step" data-step="0">
       <div class="sec-head"><span class="num">1</span><div><h2 class="grad-text">Your song</h2><p class="muted">Pick your track.</p></div></div>
@@ -66,18 +70,18 @@
     <!-- Step 3: extras, with the live preview pinned on top -->
     <section class="step" data-step="2" hidden>
       <div class="sec-head"><span class="num">3</span><div><h2 class="grad-text">Extras</h2><p class="muted">Make it a proper music video. All optional.</p></div></div>
-      <div class="live" id="liveBox">
-        <div class="live-frame">
-          <canvas id="livePreview" class="preview"></canvas>
-          <button class="play" id="livePlay" aria-label="Play preview"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-        </div>
-        <p class="hint center" id="liveHint">Your video, live. Tap play to hear it with the wave.</p>
-      </div>
+      <div id="liveSlot"></div>
       <div class="scroll-list">
+        <div class="tiles">
         <div class="tile" id="waveTile">
           <span class="tile-icon" data-icon="wave"></span>
           <span class="tile-text"><b>Sound wave</b><span>Animated wave that moves with your song. Free!</span></span>
           <label class="switch"><input id="wave" type="checkbox" checked /><span></span></label>
+        </div>
+        <div class="tile" id="lyricsTile">
+          <span class="tile-icon" data-icon="lyrics"></span>
+          <span class="tile-text"><b>Lyrics <i class="pro-badge">PRO</i></b><span id="lyricsSub">Words on screen, in time with the song</span></span>
+          <span class="tile-end" id="lyricsEnd"></span>
         </div>
         <div class="tile" id="slideTile">
           <span class="tile-icon" data-icon="photos"></span>
@@ -95,9 +99,22 @@
           <span class="tile-text"><b>Title card</b><span>Song name and artist fade in at the start. Free!</span></span>
           <label class="switch"><input id="titleCard" type="checkbox" /><span></span></label>
         </div>
+        </div>
         <div class="style-box">
           <h3>Style</h3>
           <p class="note" id="styleNote">Try any style on the preview for free. Styles go into your video with Pro.</p>
+          <p class="label">Ready-made looks</p>
+          <div class="chips" id="lookChips"></div>
+          <div id="lyricStyle" hidden>
+            <p class="label">Lyric font</p>
+            <div class="chips" id="fontChips"></div>
+            <p class="label">Text effect</p>
+            <div class="chips" id="effectChips"></div>
+            <p class="label">Animation</p>
+            <div class="chips" id="motionChips"></div>
+            <p class="label">Position</p>
+            <div class="segmented" id="positionChips"></div>
+          </div>
           <p class="label">Wave style</p>
           <div class="chips" id="waveChips"></div>
           <p class="label">Colours</p>
@@ -107,6 +124,21 @@
       </div>
     </section>
 
+    </div>
+    <aside class="col-side">
+      <div id="sideSlot"></div>
+      <div class="side-wait" id="sideWait">
+        <div class="wait-frame"><span data-icon="music"></span></div>
+        <b>Your video shows here</b>
+        <span class="muted">Pick a song and a cover on the left. Then play it here and make it.</span>
+      </div>
+      <div class="live" id="liveBox" hidden>
+        <div class="live-frame">
+          <canvas id="livePreview" class="preview"></canvas>
+          <button class="play" id="livePlay" aria-label="Play preview"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+        </div>
+        <p class="hint center" id="liveHint">Your video, live. Tap play to hear it with the wave.</p>
+      </div>
     <!-- Step 4: make and publish -->
     <section class="step" data-step="3" hidden>
       <div class="sec-head"><span class="num">4</span><div><h2 class="grad-text">Make your video</h2><p class="muted">Then send it to YouTube.</p></div></div>
@@ -152,6 +184,8 @@
         <button class="text-btn" id="startOver">Start from scratch</button>
       </div>
     </section>
+    </aside>
+    </div>
   </main>
 
   <!-- Pro sheet (opens from locked extras and the i button) -->
@@ -163,6 +197,7 @@
     <div id="proOff">
       <ul class="perks">
         <li>Unlimited videos (free is 3 a day)</li>
+        <li>Lyric videos: 17 fonts, 5 effects, 7 animations</li>
         <li>Photo slideshow, up to 10 photos</li>
         <li>Moving picture (slow zoom)</li>
         <li>All 6 sound waves and 11 colour themes</li>
@@ -188,6 +223,49 @@
     </div>
     <p id="proMsg" class="small"></p>
     <p class="hint">By Optimist Creative Studio. Also on Google Play. Your song and pictures never leave your device.</p>
+  </dialog>
+
+
+  <!-- Lyrics: paste, then sync by tapping (like lyrics_screen and lyric_sync_screen) -->
+  <dialog id="lyricSheet" class="sheet tall">
+    <div id="lyricEdit">
+      <div class="sheet-head">
+        <h2 class="grad-text">Lyrics</h2>
+        <button class="icon-btn" id="closeLyrics" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
+      </div>
+      <p class="hint" id="lyricIntro">Paste your lyrics. Tags like [Verse 1] and notes like (softly) are removed automatically.</p>
+      <textarea id="lyricText" class="lyric-text" placeholder="[Verse 1]&#10;First line...&#10;Second line..."></textarea>
+      <p class="hint center" id="lyricCount">0 lines will show on screen</p>
+      <button class="go" id="startSync">Sync by tapping</button>
+      <p class="hint center">Your song plays and you tap the moment each line starts. Takes one listen.</p>
+      <button class="text-btn wide" id="removeLyrics" hidden>Remove lyrics</button>
+    </div>
+    <div id="lyricSync" hidden>
+      <div class="sheet-head">
+        <h2 id="syncTitle">Sync lyrics</h2>
+        <button class="text-btn" id="syncBack">Back</button>
+      </div>
+      <div id="syncIntro" class="sync-intro">
+        <span class="big-icon" data-icon="tap"></span>
+        <p class="sync-say">Your song will play.<br />Tap the big button the moment each line starts.</p>
+        <p class="hint center">Made a mistake? Undo rewinds a few seconds so you can tap again. On a computer, the space bar taps too.</p>
+        <button class="go" id="syncPlay">Play and start</button>
+      </div>
+      <div id="syncRun" class="sync-run" hidden>
+        <div class="bar"><div id="syncBar"></div></div>
+        <p class="sync-prev" id="syncPrev"></p>
+        <p class="sync-label" id="syncLabel">TAP WHEN THIS STARTS</p>
+        <p class="sync-now" id="syncNow"></p>
+        <p class="sync-prev" id="syncNext"></p>
+        <button class="go tap" id="syncTap">TAP</button>
+        <button class="go" id="syncDone" hidden>Done</button>
+        <div class="btn-row">
+          <button class="small-btn" id="syncUndo">Undo</button>
+          <button class="small-btn" id="syncPause">Pause</button>
+          <button class="small-btn" id="syncRestart">Start over</button>
+        </div>
+      </div>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" hidden></div>

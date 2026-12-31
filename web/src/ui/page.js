@@ -13,6 +13,23 @@ export function renderPage() {
     const want = show[Number(sec.dataset.step)];
     if (sec.hidden === want) sec.hidden = !want;
   }
+  document.getElementById('liveBox').hidden = !coverDone();
+  document.getElementById('sideWait').hidden = coverDone();
+}
+
+/**
+ * Wide screen: the live preview sits in the right column, above Make video.
+ * Phone: it sits at the top of Extras and stays pinned while you scroll.
+ */
+export function placePreview() {
+  const wide = matchMedia('(min-width: 900px)');
+  const place = () => {
+    const box = document.getElementById('liveBox');
+    const slot = document.getElementById(wide.matches ? 'sideSlot' : 'liveSlot');
+    if (box.parentElement !== slot) slot.appendChild(box);
+  };
+  wide.addEventListener('change', place);
+  place();
 }
 
 /** Brings the next part into view after a pick, so the user sees what's next. */

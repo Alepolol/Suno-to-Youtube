@@ -2,14 +2,16 @@ import { state, set, onChange } from './app/state.js';
 import { refreshPro, finishPayment } from './app/pro-state.js';
 import { takeWork } from './app/saved-work.js';
 import { browserProblem } from './app/support.js';
-import { renderPage, coverDone } from './ui/page.js';
+import { renderPage, coverDone, placePreview } from './ui/page.js';
 import { renderSong, setupSong, useSong } from './ui/steps/song.js';
 import { renderCover, setupCover, useCovers } from './ui/steps/cover.js';
 import { renderExtras, setupExtras } from './ui/steps/extras.js';
 import { renderPublish, setupPublish } from './ui/steps/publish.js';
 import { renderLive, setupLive } from './ui/live-preview.js';
+import { setupLyrics } from './ui/lyrics-sheet.js';
 import { setupPaywall, renderPaywall, openPro, proMessage } from './ui/paywall.js';
 import { drawIcons } from './ui/icons.js';
+import { loadFont } from './render/lyric-styles.js';
 
 // Wires the page together: one long page with the app's look, a live preview,
 // the Pro sheet, and coming back from CHIP's payment page.
@@ -52,10 +54,12 @@ async function handleReturn() {
 
 async function start() {
   onChange(render);
+  placePreview();
   setupSong();
   setupCover();
   setupExtras(openPro);
   setupLive();
+  setupLyrics();
   setupPublish(openPro);
   setupPaywall();
   const problem = browserProblem();
@@ -64,5 +68,6 @@ async function start() {
   render();
   const paid = await handleReturn();
   set({ pro: paid ?? (await refreshPro()) });
+  loadFont(state.choices.lyricFont).then(() => set({}));
 }
 start();

@@ -172,3 +172,74 @@ details { margin-top: 14px; }
 .sec-head h2 { font-size: 24px; line-height: 1.2; }
 .sec-head .muted { margin-top: 2px; font-size: 14px; }
 .num { width: 30px; height: 30px; border-radius: 50%; background: var(--grad); display: grid; place-items: center; font-weight: 800; flex: none; margin-top: 2px; }
+
+/* "hidden" always wins (blocks that use display: flex were ignoring it,
+   so every part showed before a song was picked). */
+[hidden] { display: none !important; }
+
+/* Live preview: the play button sits on the picture, bottom middle. */
+.play { left: 50%; right: auto; transform: translateX(-50%); }
+.side-wait { display: none; }
+
+/* Wide screens (computer, tablet, or a phone in desktop view): two
+   columns side by side. Steps on the left; the preview and Make video
+   stay in view on the right while you scroll. */
+@media (min-width: 900px) {
+  .app { max-width: 1200px; padding-left: 32px; padding-right: 32px; }
+  .head { margin-bottom: 28px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); gap: 40px; align-items: start; }
+  .col-side {
+    position: sticky; top: 20px; max-height: calc(100dvh - 40px); overflow-y: auto;
+    display: flex; flex-direction: column; gap: 18px; scrollbar-width: thin;
+  }
+  .col-side .step { margin-bottom: 0; }
+  .col-side .live { position: static; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px; }
+  .col-side #livePreview { max-height: 46vh; }
+  .side-wait {
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 22px;
+  }
+  .wait-frame {
+    width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; border: 1.5px dashed var(--border);
+    display: grid; place-items: center; color: var(--muted); margin-bottom: 8px;
+  }
+  .wait-frame svg { width: 40px; height: 40px; }
+}
+@media (min-width: 1100px) {
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .tiles .tile { margin: 0; }
+}
+
+/* Lyric fonts, the same files as the Android app (OFL licence in public/fonts). */
+@font-face { font-family: BebasNeue; src: url('/fonts/BebasNeue-Regular.ttf'); font-display: swap; }
+@font-face { font-family: Anton; src: url('/fonts/Anton-Regular.ttf'); font-display: swap; }
+@font-face { font-family: Pacifico; src: url('/fonts/Pacifico-Regular.ttf'); font-display: swap; }
+@font-face { font-family: PermanentMarker; src: url('/fonts/PermanentMarker-Regular.ttf'); font-display: swap; }
+@font-face { font-family: Bangers; src: url('/fonts/Bangers-Regular.ttf'); font-display: swap; }
+@font-face { font-family: Righteous; src: url('/fonts/Righteous-Regular.ttf'); font-display: swap; }
+@font-face { font-family: SpecialElite; src: url('/fonts/SpecialElite-Regular.ttf'); font-display: swap; }
+@font-face { font-family: DMSerifDisplay; src: url('/fonts/DMSerifDisplay-Regular.ttf'); font-display: swap; }
+@font-face { font-family: Monoton; src: url('/fonts/Monoton-Regular.ttf'); font-display: swap; }
+@font-face { font-family: Lobster; src: url('/fonts/Lobster-Regular.ttf'); font-display: swap; }
+@font-face { font-family: PressStart2P; src: url('/fonts/PressStart2P-Regular.ttf'); font-display: swap; }
+@font-face { font-family: AbrilFatface; src: url('/fonts/AbrilFatface-Regular.ttf'); font-display: swap; }
+@font-face { font-family: Bungee; src: url('/fonts/Bungee-Regular.ttf'); font-display: swap; }
+@font-face { font-family: LilitaOne; src: url('/fonts/LilitaOne-Regular.ttf'); font-display: swap; }
+@font-face { font-family: CaveatBrush; src: url('/fonts/CaveatBrush-Regular.ttf'); font-display: swap; }
+@font-face { font-family: RubikMonoOne; src: url('/fonts/RubikMonoOne-Regular.ttf'); font-display: swap; }
+
+/* Lyrics sheet and tap-to-sync. */
+.sheet.tall { height: min(92dvh, 760px); }
+.sheet.tall > div { height: 100%; display: flex; flex-direction: column; }
+.lyric-text { flex: 1; min-height: 180px; resize: none; }
+.sync-intro { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 10px; text-align: center; }
+.big-icon { color: var(--orange); display: grid; place-items: center; }
+.big-icon svg { width: 64px; height: 64px; }
+.sync-say { font-size: 17px; line-height: 1.4; margin: 6px 0; }
+.sync-run { flex: 1; display: flex; flex-direction: column; text-align: center; }
+.sync-prev { color: var(--muted); font-size: 15px; min-height: 22px; margin: 10px 0; }
+.sync-label { color: var(--orange); font-size: 12px; letter-spacing: 1.2px; font-weight: 700; margin: auto 0 8px; }
+.sync-now { font-size: 26px; font-weight: 800; line-height: 1.25; margin: 0; }
+.sync-run .tap { height: 120px; font-size: 26px; margin-top: auto; }
+.sync-run #syncDone { margin-top: auto; }
+#syncBar { height: 100%; width: 0; background: var(--grad); }
