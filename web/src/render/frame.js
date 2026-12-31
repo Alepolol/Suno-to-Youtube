@@ -55,8 +55,9 @@ function shadeBottom(ctx, w, h) {
  * @param {ImageBitmap|HTMLImageElement} img the cover
  * @returns {HTMLCanvasElement} the framed picture at the final video size
  */
-export function frameCover(img, { shape, fit, shade }) {
-  const { width: w, height: h } = frameSize(shape, img.width, img.height);
+export function frameCover(img, { shape, fit, shade, size }) {
+  // [size] forces the frame size: slideshow photos all match the first one.
+  const { width: w, height: h } = size ?? frameSize(shape, img.width, img.height);
   const out = makeCanvas(w, h);
   const ctx = out.getContext('2d');
   ctx.imageSmoothingQuality = 'high';

@@ -42,16 +42,46 @@ npm test         # quick checks that need no browser
 npm run build    # makes the site in web/dist
 ```
 
-## In this prototype
+## Free and Pro on the web
 
-Free features only: song, title, 5 shapes, 3 fit styles, sound wave
-(2 looks), title card, slow zoom, 3 videos a day (kept in the browser),
-share to YouTube on phones, download on computers.
+| | Free | Pro |
+|---|---|---|
+| Song + cover video, all shapes and fits | yes | yes |
+| Videos per day | 3 (kept in this browser) | Unlimited |
+| Sound wave | Bars, Classic, white | All 6 looks, 8 colours |
+| Title card, slow zoom | yes | yes |
+| Photo slideshow (up to 10) | | yes |
 
-Not yet: lyrics, slideshow, styles, video backgrounds, albums, auto lyric
-sync, and Pro payments (Google Play Billing does not work on the web).
+Rules live in `src/app/pro-rules.js`, prices in `worker/plans.js` (sen).
+Not on the web yet: lyrics, styles, video backgrounds, albums, auto sync.
 
-## Hosting
+## How Pro is sold (CHIP)
 
-Plan: Cloudflare Pages (free), build command `npm run build`, root folder
-`web`, output folder `dist`. GitHub Pages is not free for a private repo.
+No login. After paying, the buyer gets a **Pro key** that this browser keeps;
+they can copy it to use Pro on another device.
+
+1. `POST /api/checkout` makes a CHIP payment page (card saved for renewals).
+2. CHIP calls `POST /api/chip/callback` when paid. Its RSA signature is checked;
+   the same callback twice only counts once.
+3. The buyer comes back to `/?paid=<order>` and the page swaps the order for the Pro key (`/api/claim`, once only).
+4. Every day at 09:00 Malaysia time the Worker charges saved cards due within a day
+   (CHIP does not renew by itself). A failed card is retried daily; Pro ends 3 days after the paid time.
+5. `Stop renewing` deletes the saved card at CHIP. Pro stays until the paid date.
+   FPX payments can't be saved, so they buy one period.
+
+Server code: `worker/` (Cloudflare Worker, free plan, D1 database `worker/schema.sql`).
+
+## Putting it online (Alif does these, all free)
+
+1. CHIP dashboard: copy the **Brand ID** and **Secret key** (test keys first if offered).
+2. Cloudflare (free account): Workers & Pages > D1 > create database `optirender`, open its console and paste `worker/schema.sql`.
+3. Send Claude the database ID (not secret) so it goes in `wrangler.jsonc`.
+4. Workers & Pages > Create > import this GitHub repo: root folder `web`, build command `npm run build`, deploy command `npx wrangler deploy`.
+5. In the Worker's settings add secrets `CHIP_SECRET_KEY` and `CHIP_BRAND_ID`, and set `SITE_URL` to the site's address.
+
+## Testing on a computer
+
+`.dev.vars` (never committed) holds test secrets. `npx wrangler dev` runs the
+site and server together. The flow was tested against a fake CHIP: checkout,
+signed callback (fake signature refused, repeat ignored), claim once, status,
+daily renewal, dead card, stop renewing.

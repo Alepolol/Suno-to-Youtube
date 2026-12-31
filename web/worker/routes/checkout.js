@@ -1,0 +1,30 @@
+import { PLANS } from '../plans.js';
+import { createPurchase } from '../chip.js';
+import { insertOrder } from '../db.js';
+import { json, readJson, randomId } from '../http.js';
+
+// POST /api/checkout {plan, email} -> {url} of CHIP's payment page.
+export async function checkout(request, env) {
+  const { plan, email } = await readJson(request);
+  if (!PLANS[plan]) return json({ error: 'Pick monthly or yearly.' }, 400);
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
+    return json({ error: 'Please type a valid email.' }, 400);
+  }
+  const order = { order_id: randomId(12), pro_key: randomId(24), email: email.trim().toLowerCase(), plan };
+  await insertOrder(env, order);
+  const site = env.SITE_URL;
+  const purchase = await createPurchase(env, {
+    email: order.email,
+    product: PLANS[plan].name,
+    price: PLANS[plan].price,
+    reference: order.order_id,
+    saveCard: true,
+    redirects: {
+      success: `${site}/?paid=${order.order_id}`,
+      failure: `${site}/?payment=failed`,
+      cancel: `${site}/?payment=cancelled`,
+    },
+    callback: `${site}/api/chip/callback`,
+  });
+  return json({ url: purchase.checkout_url });
+}

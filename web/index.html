@@ -34,8 +34,8 @@
     <section class="card">
       <h2>2. Your cover and layout</h2>
       <label class="pick">
-        <input id="cover" type="file" accept="image/*" />
-        <span id="coverLabel">Pick a picture</span>
+        <input id="cover" type="file" accept="image/*" multiple />
+        <span id="coverLabel">Pick a picture (Pro: up to 10 for a slideshow)</span>
       </label>
       <div class="row">
         <label class="field">Shape <select id="shape"></select></label>
@@ -44,6 +44,7 @@
       <div class="row">
         <label class="check"><input id="wave" type="checkbox" checked /> Sound wave</label>
         <select id="waveStyle"></select>
+        <select id="theme"></select>
         <label class="check"><input id="titleCard" type="checkbox" checked /> Title card</label>
         <label class="check"><input id="zoom" type="checkbox" /> Slow zoom</label>
       </div>
@@ -67,6 +68,33 @@
           <button id="download" class="ghost">Download MP4</button>
         </div>
       </div>
+    </section>
+
+    <section class="card" id="proCard">
+      <h2>OptiRender Pro</h2>
+      <div id="proOff">
+        <p class="muted small">Unlimited videos, photo slideshow (up to 10), all 6 sound waves and 8 colours.</p>
+        <div id="plans" class="row"></div>
+        <label class="field">Email for your receipt
+          <input id="email" type="email" autocomplete="email" placeholder="you@example.com" />
+        </label>
+        <button id="buy" class="go">Get Pro</button>
+        <p class="muted small">Secure payment by CHIP. Card payments renew by themselves and you can stop them any time. Online banking (FPX) pays for one period.</p>
+        <details>
+          <summary class="small">Already have Pro on another device?</summary>
+          <div class="row">
+            <input id="keyInput" type="text" placeholder="Your Pro key" />
+            <button id="useKey" class="ghost">Use key</button>
+          </div>
+        </details>
+      </div>
+      <div id="proOn" hidden>
+        <p id="proLine"></p>
+        <p class="muted small">Your Pro key. Save it to use Pro on another device or browser:</p>
+        <div class="row"><code id="proKey"></code><button id="copyKey" class="ghost">Copy</button></div>
+        <button id="cancelPro" class="ghost">Stop renewing</button>
+      </div>
+      <p id="proMsg" class="small"></p>
     </section>
 
     <footer class="muted small">

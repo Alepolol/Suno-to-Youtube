@@ -1,0 +1,24 @@
+-- One row per Pro subscription bought on the web.
+CREATE TABLE IF NOT EXISTS subs (
+  order_id     TEXT PRIMARY KEY,   -- our own random id, sent to CHIP as "reference"
+  pro_key      TEXT UNIQUE NOT NULL, -- secret the browser keeps to prove Pro
+  email        TEXT NOT NULL,
+  plan         TEXT NOT NULL,      -- 'monthly' or 'yearly'
+  status       TEXT NOT NULL,      -- 'created', 'active', 'past_due', 'ended'
+  paid_until   INTEGER,            -- Pro lasts until this time (ms since 1970)
+  token_id     TEXT,               -- CHIP purchase id that holds the saved card
+  client_id    TEXT,               -- CHIP client id (needed to delete the card)
+  cancelled    INTEGER NOT NULL DEFAULT 0,
+  claimed      INTEGER NOT NULL DEFAULT 0,
+  last_charge  INTEGER,            -- when we last tried to renew
+  created_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS subs_due ON subs (status, paid_until);
+
+-- CHIP purchases we have already counted, so repeated callbacks do nothing.
+CREATE TABLE IF NOT EXISTS payments (
+  purchase_id TEXT PRIMARY KEY,
+  order_id    TEXT NOT NULL,
+  amount      INTEGER NOT NULL,
+  paid_at     INTEGER NOT NULL
+);

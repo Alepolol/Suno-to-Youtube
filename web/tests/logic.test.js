@@ -27,3 +27,13 @@ test('title card fades in and out within 4 seconds', () => {
   assert.equal(titleAlpha(2), 1);
   assert.equal(titleAlpha(TITLE_SECONDS + 0.1), 0);
 });
+
+import { proFeaturesUsed } from '../src/app/pro-rules.js';
+
+test('free covers one picture with a white Bars or Classic wave', () => {
+  const base = { wave: true, waveStyle: 'bars', theme: 'white' };
+  assert.deepEqual(proFeaturesUsed(base, 1), []);
+  assert.deepEqual(proFeaturesUsed({ ...base, waveStyle: 'led', theme: 'gold' }, 3), ['slideshow', 'wave style', 'wave colour']);
+  // With the wave off, its style and colour don't matter.
+  assert.deepEqual(proFeaturesUsed({ ...base, wave: false, waveStyle: 'led', theme: 'gold' }, 1), []);
+});

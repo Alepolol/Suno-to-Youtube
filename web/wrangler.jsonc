@@ -1,0 +1,17 @@
+{
+  // Cloudflare Worker (free plan): serves web/dist and the Pro /api/ routes.
+  // Secrets are set in the Cloudflare dashboard, never here:
+  //   CHIP_SECRET_KEY, CHIP_BRAND_ID
+  "name": "optirender",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "optirender", "database_id": "SET-AFTER-CREATING-THE-DATABASE" }
+  ],
+  "triggers": { "crons": ["0 1 * * *"] },
+  "vars": {
+    "CHIP_API": "https://gate.chip-in.asia/api/v1",
+    "SITE_URL": "https://optirender.workers.dev"
+  }
+}

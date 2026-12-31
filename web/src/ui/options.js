@@ -1,5 +1,6 @@
 import { SHAPES, FITS } from '../render/shapes.js';
 import { WAVES } from '../render/wave.js';
+import { THEMES } from '../render/themes.js';
 
 // Fills the drop-down lists from the same tables the renderer uses.
 function fill(select, table, labelOf = (v) => v) {
@@ -15,6 +16,7 @@ export function fillOptions(el) {
   fill(el.shape, SHAPES, (s) => s.label);
   fill(el.fit, FITS);
   fill(el.waveStyle, WAVES);
+  fill(el.theme, THEMES, (t) => t.label);
 }
 
 /** What the user has picked right now. */
@@ -25,6 +27,7 @@ export function readChoices(el) {
     fit: el.fit.value,
     wave: el.wave.checked,
     waveStyle: el.waveStyle.value,
+    theme: el.theme.value,
     titleCard: el.titleCard.checked,
     zoom: el.zoom.checked,
   };
