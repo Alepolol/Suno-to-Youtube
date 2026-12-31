@@ -14,6 +14,8 @@ import 'render/video_frame_filter.dart';
 import 'render/lyric_painter.dart';
 import 'render/title_card_painter.dart';
 import 'render/main_command.dart';
+import 'render/beat_audio.dart';
+import 'render/beat_commands.dart';
 
 export 'render/ffmpeg_runner.dart' show VideoCancelled, VideoFailed;
 
@@ -111,6 +113,18 @@ class VideoMaker {
       titleCard = await TitleCardPainter.paint(title: job.title, style: job.style, width: w!, height: h!, folder: work);
     }
 
+    // Beat effects (Pro): find the beats, then write FFmpeg's timetable.
+    String? beatCommands;
+    final beat = job.beat;
+    if (beat != null) {
+      _runner.checkCancelled();
+      onProgress(0.1, 'Finding the beats');
+      final beats = await beatsOf(_runner,
+          audioPath: audioPath, folder: work, start: job.audioStart, seconds: job.clipSeconds ?? seconds);
+      beatCommands = '$work/beats.txt';
+      await File(beatCommands).writeAsString(buildBeatCommands(beats, beat, width: w!, zoom: job.zoom));
+    }
+
     // Step 3: the main video. Counts as the remaining 90%.
     const stage = mainStage;
     onProgress(0.1, stage);
@@ -132,6 +146,8 @@ class VideoMaker {
       lyricPlaylistPath: playlist,
       lyricTop: lyricBand(h, aboveWaveform: job.waveform, position: job.style.position, lyricY: job.style.lyricY).top,
       zoom: job.zoom,
+      beat: beatCommands == null ? null : beat,
+      beatCommandsPath: beatCommands,
       titleCardPath: titleCard,
       outPath: outPath,
       backgroundVideo: bg?.input,
