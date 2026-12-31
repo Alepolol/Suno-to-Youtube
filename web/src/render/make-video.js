@@ -2,6 +2,7 @@ import {
   Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource,
   Quality, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec,
 } from 'mediabunny';
+import { copyPlan } from './song-track.js';
 import { drawFrame } from './draw-frame.js';
 import { videoBitrate } from './bitrate.js';
 
@@ -26,10 +27,7 @@ export async function makeVideo(job, { onProgress, signal }) {
   const format = new Mp4OutputFormat({ fastStart: 'in-memory' });
   const videoCodec = await getFirstEncodableVideoCodec(['avc'], { width, height, bitrate: new Quality(bitrate) });
   if (!videoCodec) throw new Error('This browser cannot make H.264 video. Please try Chrome or Edge.');
-  const audioCodec = await getFirstEncodableAudioCodec(['aac', 'opus'], {
-    numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate, quality: new Quality(256_000),
-  });
-  if (!audioCodec) throw new Error('This browser cannot encode the sound. Please try Chrome or Edge.');
+  const sound = await soundTrack(job);
 
   const output = new Output({ format, target: new BufferTarget() });
   const canvas = document.createElement('canvas');
@@ -37,14 +35,13 @@ export async function makeVideo(job, { onProgress, signal }) {
   canvas.height = height;
   const ctx = canvas.getContext('2d', { alpha: false });
   const video = new CanvasSource(canvas, { codec: videoCodec, quality: new Quality(bitrate), keyFrameInterval: 2 });
-  const sound = new AudioBufferSource({ codec: audioCodec, quality: new Quality(256_000) });
   output.addVideoTrack(video, { frameRate: fps });
-  output.addAudioTrack(sound);
+  output.addAudioTrack(sound.source);
   await output.start();
 
   try {
     // Sound and pictures are fed side by side, so neither waits on the other.
-    const soundDone = sound.add(audio).then(() => sound.close());
+    const soundDone = sound.feed(sound.source, seconds);
     const total = Math.ceil(seconds * fps);
     for (let i = 0; i < total; i++) {
       if (signal?.aborted) throw new RenderCancelled('Stopped');
@@ -62,4 +59,25 @@ export async function makeVideo(job, { onProgress, signal }) {
   }
   onProgress?.(1);
   return new Blob([output.target.buffer], { type: 'video/mp4' });
+}
+
+/** The song's sound: copied as it is when possible, else encoded. */
+async function soundTrack(job) {
+  const copy = job.songFile ? await copyPlan(job.songFile) : null;
+  if (copy) return copy;
+  const { audio } = job;
+  const codec = await getFirstEncodableAudioCodec(['aac', 'opus'], {
+    numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate, quality: new Quality(256_000),
+  });
+  if (!codec) {
+    throw new Error('This browser cannot convert this sound file. Please use the MP3 version of your song.');
+  }
+  return {
+    codec,
+    source: new AudioBufferSource({ codec, quality: new Quality(256_000) }),
+    async feed(source) {
+      await source.add(audio);
+      source.close();
+    },
+  };
 }

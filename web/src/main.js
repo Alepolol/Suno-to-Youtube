@@ -77,7 +77,7 @@ for (const id of ['shape', 'fit', 'wave', 'waveStyle', 'titleCard', 'zoom']) {
 el.title.addEventListener('input', refreshPreview);
 
 el.make.addEventListener('click', async () => {
-  const job = buildJob({ cover: state.cover, audio: state.audio, choices: readChoices(el) });
+  const job = buildJob({ cover: state.cover, audio: state.audio, songFile: state.songFile, choices: readChoices(el) });
   state.abort = new AbortController();
   el.make.disabled = true;
   el.done.hidden = true;

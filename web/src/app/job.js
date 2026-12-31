@@ -14,7 +14,7 @@ export function titleFromFile(name) {
   return name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s*\(\d+\)\s*$/, '').trim();
 }
 
-export function buildJob({ cover, audio, choices }) {
+export function buildJob({ cover, audio, songFile, choices }) {
   const framed = frameCover(cover, { shape: choices.shape, fit: choices.fit, shade: choices.wave });
   return {
     ...choices,
@@ -23,6 +23,7 @@ export function buildJob({ cover, audio, choices }) {
     height: framed.height,
     fps: 30,
     audio,
+    songFile,
     samples: audio ? monoSamples(audio) : null,
     sampleRate: audio?.sampleRate ?? 48000,
   };
