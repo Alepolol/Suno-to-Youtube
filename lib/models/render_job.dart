@@ -1,5 +1,6 @@
 import 'frame_options.dart';
 import 'lyric_line.dart';
+import 'style/beat_style.dart';
 import 'style/lyric_motion.dart';
 import 'style/text_position.dart';
 import 'style/video_style.dart';
@@ -14,6 +15,7 @@ class RenderJob {
     required this.fit,
     this.waveform = false,
     this.zoom = false,
+    this.beat,
     this.titleCard = false,
     this.lyrics = const [],
     this.style = const VideoStyle(),
@@ -46,6 +48,7 @@ class RenderJob {
         fit: fit,
         waveform: waveform,
         zoom: zoom,
+        beat: beat,
         titleCard: titleCard,
         lyrics: lyrics,
         style: style,
@@ -70,6 +73,9 @@ class RenderJob {
   /// Moving picture: slow zoom in and out (Pro).
   final bool zoom;
 
+  /// Picture moves with the beat (Pro). Null = off.
+  final BeatStyle? beat;
+
   /// Song name + artist shown for the first seconds (free).
   final bool titleCard;
 
@@ -91,7 +97,7 @@ class RenderJob {
   /// Uses any Pro extra (for free users this spends a free Pro video).
   /// Sound wave and title card are free in their normal look. Giving them
   /// a Pro style does count, so the style really ends up in the video.
-  bool get usesPro => hasLyrics || isSlideshow || zoom || hasVideo || _styled;
+  bool get usesPro => hasLyrics || isSlideshow || zoom || beat != null || hasVideo || _styled;
   bool get _styled => (waveform || titleCard) && style != const VideoStyle();
 
   /// Darken the parts of the picture that have the wave or lyrics on top.
@@ -110,6 +116,7 @@ class RenderJob {
   /// Pictures per second. A still image only needs 2; moving things need more.
   int get fps {
     if (hasVideo) return 30; // keeps the video's motion smooth
+    if (beat != null) return 24; // beat hits are short, so they need more frames
     if (waveform || zoom) return 20; // smooth enough, 17% fewer frames than 24
     if (hasLyrics && style.motion != LyricMotion.none) return 20; // smooth animation
     if (isSlideshow) return 12; // smooth crossfades

@@ -39,6 +39,8 @@ import 'preview/video_preview_screen.dart';
 import 'pro/paywall_screen.dart';
 import 'steps/cover_step.dart';
 import '../models/style/presets.dart';
+import '../models/style/beat_style.dart';
+import '../widgets/style/choice_row.dart';
 import 'steps/extras_step.dart';
 import 'steps/publish_step.dart';
 import 'steps/album_step.dart';
@@ -637,6 +639,7 @@ class _WizardScreenState extends State<WizardScreen> {
             _slideshowTile(),
             if (d.isAlbum) _albumNamesTile() else _lyricsTile(),
             if (!d.isVideo) _zoomTile(), // a video already moves
+            _beatTile(),
             _titleCardTile(),
           ],
           preview: d.cover == null ? null : LivePreview(draft: d),
@@ -804,6 +807,30 @@ class _WizardScreenState extends State<WizardScreen> {
     onChanged: _draft.setZoom,
   );
 
+  /// Moves with the beat (Pro): on/off, then which effect.
+  Widget _beatTile() {
+    final beat = _draft.beat;
+    final locked = !_unlocked;
+    return ExtraTile(
+      icon: Icons.graphic_eq_rounded,
+      title: 'Moves with the beat',
+      subtitle: 'Your picture pulses and flashes on every hit, and goes big on the drop',
+      locked: locked,
+      onTap: locked ? _openPaywall : () => _draft.setBeat(beat == null ? BeatStyle.both : null),
+      trailing: Switch(value: beat != null, onChanged: (on) => _draft.setBeat(on ? BeatStyle.both : null)),
+      child: beat == null
+          ? null
+          : ChoiceRow<BeatStyle>(
+              label: 'Beat effect',
+              note: 'Shows in the finished video',
+              values: BeatStyle.values,
+              selected: beat,
+              chipOf: (b) => Text(b.label),
+              onSelect: _draft.setBeat,
+            ),
+    );
+  }
+
   Widget _titleCardTile() => _switchTile(
     icon: Icons.title_rounded,
     title: 'Title card',
@@ -833,6 +860,7 @@ class _WizardScreenState extends State<WizardScreen> {
       if (!d.isVideo && d.images.length > 1) '${d.images.length} photos',
       if (d.lyrics.isNotEmpty) '${d.lyrics.length} lyric lines',
       if (d.zoom) 'Moving picture',
+      if (d.beat != null) 'Moves with the beat',
       if (d.titleCard) 'Title card',
       if (d.waveform || d.lyrics.isNotEmpty) StylePreset.nameFor(d.style) ?? 'Custom style',
       // Only once a song and cover are picked: toJob needs both.

@@ -8,6 +8,7 @@ import 'frame_options.dart';
 import 'lyric_line.dart';
 import '../services/lyrics/embedded_lyrics.dart';
 import 'render_job.dart';
+import 'style/beat_style.dart';
 import 'style/video_style.dart';
 
 /// Every choice the user has made for the video they're building.
@@ -59,6 +60,7 @@ class VideoDraft extends ChangeNotifier {
     style = VideoStyle.decode(prefs.getString(_styleKey));
     zoom = prefs.getBool(_zoomKey) ?? false;
     titleCard = prefs.getBool(_titleKey) ?? false;
+    beat = BeatStyle.fromName(prefs.getString(_beatKey));
     notifyListeners();
   }
 
@@ -171,6 +173,16 @@ class VideoDraft extends ChangeNotifier {
     SharedPreferences.getInstance().then((p) => p.setBool(_zoomKey, v));
   }
 
+  /// Picture moves with the beat (Pro). Null = off. Remembered like zoom.
+  BeatStyle? beat;
+  static const _beatKey = 'opt_beat';
+
+  void setBeat(BeatStyle? v) {
+    beat = v;
+    _changed();
+    SharedPreferences.getInstance().then((p) => v == null ? p.remove(_beatKey) : p.setString(_beatKey, v.name));
+  }
+
   void setTitleCard(bool v) {
     titleCard = v;
     _changed();
@@ -233,6 +245,7 @@ class VideoDraft extends ChangeNotifier {
         // Sound wave and title card are free for everyone.
         waveform: waveform,
         zoom: isPro && zoom && !isVideo, // a video already moves
+        beat: isPro ? beat : null,
         titleCard: titleCard,
         // Album: song names are drawn like lyrics (Pro).
         lyrics: !isPro ? const [] : (isAlbum ? album.nameLines : lyrics),

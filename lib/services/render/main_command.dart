@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import '../../models/style/beat_style.dart';
 import '../../models/style/text_position.dart';
 import '../../models/style/wave_style.dart';
 import '../../utils/file_names.dart';
+import 'beat_commands.dart';
 import 'video_encoder.dart';
 import 'wave_filter.dart';
 
@@ -95,6 +97,8 @@ List<String> buildMainCommand({
   String? lyricPlaylistPath,
   int lyricTop = 0,
   bool zoom = false,
+  BeatStyle? beat,
+  String? beatCommandsPath,
   String? titleCardPath,
   required String outPath,
   double crossfade = 1.0,
@@ -176,7 +180,20 @@ List<String> buildMainCommand({
     current = prev;
   }
 
-  if (zoom) {
+  if (beat != null && beatCommandsPath != null) {
+    // Moves with the beat (see beat_commands.dart). The slow zoom, if on,
+    // is folded into the same filters so the picture is only scaled once.
+    f.add(beatFilter(
+      input: current,
+      output: '[b0]',
+      commandsPath: beatCommandsPath,
+      width: width,
+      height: height,
+      style: beat,
+      zoom: zoom,
+    ));
+    current = '[b0]';
+  } else if (zoom) {
     // Moving picture: the picture slowly zooms in and out ("breathing",
     // 0% to 10% bigger, one cycle every 16 seconds). Re-scaling every frame
     // and cropping back to size is cheap and steady; the smoother
@@ -223,7 +240,7 @@ List<String> buildMainCommand({
   args.addAll(['-map', '[v]', '-map', '$audioIndex:a']);
 
   // --- Encoding ------------------------------------------------------------
-  final moving = waveform || n > 1 || zoom || video;
+  final moving = waveform || n > 1 || zoom || video || beat != null;
   args.addAll([
     ...encoder.args(
       bitrate: videoBitrate(width: width, height: height, moving: moving, film: video),
