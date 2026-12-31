@@ -1,0 +1,29 @@
+// Quick checks of the parts that need no browser: run with `node --test tests/`.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { frameSize } from '../src/render/shapes.js';
+import { videoBitrate } from '../src/render/bitrate.js';
+import { titleAlpha, TITLE_SECONDS } from '../src/render/title.js';
+
+test('fixed shapes keep their size', () => {
+  assert.deepEqual(frameSize('landscape', 500, 500), { width: 1920, height: 1080 });
+  assert.deepEqual(frameSize('portrait', 500, 500), { width: 1080, height: 1920 });
+});
+
+test('"Same as photo" makes the long side 1920 and keeps sizes even', () => {
+  assert.deepEqual(frameSize('original', 3000, 3000), { width: 1920, height: 1920 });
+  assert.deepEqual(frameSize('original', 1000, 1333), { width: 1440, height: 1920 });
+  const s = frameSize('original', 1001, 777);
+  assert.equal(s.width % 2 + s.height % 2, 0);
+});
+
+test('bitrate follows the Android rule', () => {
+  assert.equal(videoBitrate({ width: 1920, height: 1080, moving: true }), 5_000_000);
+  assert.equal(videoBitrate({ width: 1920, height: 1080, moving: false }), 2_000_000);
+});
+
+test('title card fades in and out within 4 seconds', () => {
+  assert.equal(titleAlpha(0), 0);
+  assert.equal(titleAlpha(2), 1);
+  assert.equal(titleAlpha(TITLE_SECONDS + 0.1), 0);
+});

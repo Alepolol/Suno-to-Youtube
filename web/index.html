@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OptiRender: turn your song and cover into a video</title>
+  <meta name="description" content="Turn a song and a cover picture into a 1080p music video, right in your browser. Nothing is uploaded." />
+  <link rel="icon" href="/icon-512.png" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <img src="/icon-512.png" alt="" class="logo" />
+      <div>
+        <h1>OptiRender</h1>
+        <p class="muted">Your song and cover become a video. Made in your browser, nothing is uploaded.</p>
+      </div>
+    </header>
+
+    <p id="problem" class="notice" hidden></p>
+
+    <section class="card">
+      <h2>1. Your song</h2>
+      <label class="pick">
+        <input id="song" type="file" accept="audio/*,.mp3,.wav,.m4a" />
+        <span id="songLabel">Pick an MP3, WAV or M4A</span>
+      </label>
+      <label class="field">Title (Song - Artist)
+        <input id="title" type="text" placeholder="My Song - My Name" />
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>2. Your cover and layout</h2>
+      <label class="pick">
+        <input id="cover" type="file" accept="image/*" />
+        <span id="coverLabel">Pick a picture</span>
+      </label>
+      <div class="row">
+        <label class="field">Shape <select id="shape"></select></label>
+        <label class="field">Empty space <select id="fit"></select></label>
+      </div>
+      <div class="row">
+        <label class="check"><input id="wave" type="checkbox" checked /> Sound wave</label>
+        <select id="waveStyle"></select>
+        <label class="check"><input id="titleCard" type="checkbox" checked /> Title card</label>
+        <label class="check"><input id="zoom" type="checkbox" /> Slow zoom</label>
+      </div>
+      <canvas id="preview" class="preview" width="16" height="9"></canvas>
+    </section>
+
+    <section class="card">
+      <h2>3. Make video</h2>
+      <button id="make" class="go" disabled>Make video</button>
+      <p id="left" class="muted small"></p>
+      <div id="progressBox" hidden>
+        <div class="bar"><div id="bar"></div></div>
+        <p id="progressText" class="small">Starting</p>
+        <p class="muted small">Keep this tab open and on screen until it finishes.</p>
+        <button id="stop" class="ghost">Stop</button>
+      </div>
+      <div id="done" hidden>
+        <video id="result" controls playsinline class="preview"></video>
+        <div class="row">
+          <button id="share" class="go">Share (pick YouTube)</button>
+          <button id="download" class="ghost">Download MP4</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="muted small">
+      By Optimist Creative Studio. Also on Google Play.
+    </footer>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
