@@ -16,6 +16,6 @@
   "keep_vars": true,
   "vars": {
     "CHIP_API": "https://gate.chip-in.asia/api/v1",
-    "SITE_URL": ""
+    "SITE_URL": "https://suno-to-youtube.alif-060.workers.dev"
   }
 }
