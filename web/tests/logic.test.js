@@ -66,3 +66,23 @@ test('pasted lyrics lose tags and notes; taps become timed lines', () => {
   const t = timeLines(['a', 'b'], [5, 30], { lastEnd: 40 });
   assert.deepEqual(t, [{ text: 'a', start: 5, end: 15 }, { text: 'b', start: 30, end: 40 }]);
 });
+
+import { findBeats } from '../src/render/beats.js';
+import { beatFx } from '../src/render/beat-fx.js';
+
+test('finds kicks in a made-up song with a thump every half second', () => {
+  const sr = 48000, secs = 30;
+  const s = new Float32Array(sr * secs);
+  for (let i = 0; i < s.length; i++) {
+    const t = i / sr;
+    const into = t % 0.5;
+    const loud = t > 20 ? 1 : 0.15; // gets loud at 20 s: a drop
+    s[i] = loud * (Math.exp(-into / 0.06) * Math.sin(2 * Math.PI * 60 * into) + 0.01 * Math.sin(i));
+  }
+  const b = findBeats(s, sr);
+  assert.ok(b.kicks.length > 50 && b.kicks.length < 62, `kicks ${b.kicks.length}`);
+  assert.ok(b.drops.length === 1 && Math.abs(b.drops[0] - 20) < 0.6, `drops ${[...b.drops]}`);
+  const on = beatFx(b, 'pulse', b.kicks[10] + 0.01).scale;
+  const off = beatFx(b, 'pulse', b.kicks[10] + 0.4).scale;
+  assert.ok(on > off && on > 1.01, `pulse ${on} vs ${off}`);
+});

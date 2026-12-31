@@ -7,6 +7,7 @@ import { useCovers } from './cover.js';
 import { FONTS, EFFECTS, MOTIONS, POSITIONS, loadFont } from '../../render/lyric-styles.js';
 import { PRESETS } from '../../render/presets.js';
 import { openLyrics, lyricsSummary } from '../lyrics-sheet.js';
+import { BEAT_STYLES } from '../../render/beat-fx.js';
 
 const LOOK_DEFAULTS = { font: 'clean', effect: 'shadow', motion: 'none', position: 'bottom', waveStyle: 'classic', theme: 'white' };
 
@@ -39,6 +40,7 @@ export function renderExtras() {
   const c = state.choices;
   $('wave').checked = c.wave;
   $('zoom').checked = c.zoom;
+  $('beat').checked = !!c.beat;
   $('titleCard').checked = c.titleCard;
   $('zoomTile').querySelector('.switch').hidden = !pro;
   $('zoomTile').querySelector('.tile-end')?.remove();
@@ -57,6 +59,8 @@ export function renderExtras() {
 
   $('styleNote').hidden = pro;
   renderChips($('lookChips'), PRESETS.map((p) => ({ key: p.name, label: p.name })), currentLook(c), useLook);
+  $('beatStyle').hidden = !c.beat;
+  if (c.beat) renderChips($('beatChips'), Object.entries(BEAT_STYLES).map(([key, label]) => ({ key, label })), c.beat, (beat) => choose({ beat }));
   $('lyricStyle').hidden = !c.lyrics.length;
   if (c.lyrics.length) {
     renderChips($('fontChips'), Object.entries(FONTS).map(([key, f]) => ({ key, label: f.label })), c.lyricFont, (lyricFont) => {
@@ -85,6 +89,12 @@ export function setupExtras(openPro) {
   toggle('wave', 'wave');
   toggle('zoom', 'zoom');
   toggle('titleCard', 'titleCard');
+  // Anyone can try the beat on the preview; it goes into a video with Pro.
+  const flipBeat = () => choose({ beat: state.choices.beat ? null : 'both' });
+  $('beat').addEventListener('change', flipBeat);
+  $('beatTile').addEventListener('click', (e) => {
+    if (!e.target.closest('.switch')) flipBeat();
+  });
   // Anyone can add lyrics and see them on the preview; they go into a video with Pro.
   $('lyricsTile').addEventListener('click', openLyrics);
   $('slideTile').addEventListener('click', () => {

@@ -18,6 +18,7 @@ export const state = {
     theme: 'white',
     titleCard: false,
     zoom: false,
+    beat: null, // null (off), 'pulse', 'flash', 'both' or 'shake'
     lyrics: [], // timed lines: { text, start, end } in seconds
     lyricText: '', // what the user pasted
     lyricFont: 'clean',

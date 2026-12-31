@@ -21,7 +21,7 @@ export class RenderCancelled extends Error {}
 export async function makeVideo(job, { onProgress, signal }) {
   const { fps, audio } = job;
   const seconds = audio.duration;
-  const moving = job.wave || job.zoom || job.framedList.length > 1;
+  const moving = job.wave || job.zoom || !!job.beat || job.lyrics?.length > 0 || job.framedList.length > 1;
   // The biggest size and codec this device's encoder accepts.
   const enc = await pickEncoding(job.width, job.height, moving);
   if (!enc) throw new Error('This browser cannot make videos. Please update it, or try Chrome on a computer.');

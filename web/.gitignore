@@ -2,3 +2,8 @@ node_modules/
 dist/
 .wrangler/
 .dev.vars
+
+# made by seo/build-pages.mjs on each build
+public/*/index.html
+public/sitemap.xml
+public/robots.txt

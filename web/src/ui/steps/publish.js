@@ -24,6 +24,7 @@ function extrasSummary() {
     c.lyrics?.length && `Lyrics: ${c.lyrics.length} lines`,
     c.wave && 'Sound wave',
     c.zoom && 'Moving picture',
+    c.beat && 'Beat effects',
     c.titleCard && 'Title card',
   ].filter(Boolean).join(' · ');
 }

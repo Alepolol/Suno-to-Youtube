@@ -1,5 +1,6 @@
 import { frameCover } from '../render/frame.js';
 import { decodeSong, monoSamples } from '../render/audio.js';
+import { findBeats } from '../render/beats.js';
 
 // Turns the user's choices into a ready-to-draw "job": the framed
 // picture(s), the decoded song and the wave samples. Mirrors render_job.dart.
@@ -22,6 +23,13 @@ function samplesOf(audio) {
   if (!audio) return null;
   if (!sampleCache.has(audio)) sampleCache.set(audio, monoSamples(audio));
   return sampleCache.get(audio);
+}
+
+const beatCache = new WeakMap();
+function beatsOf(samples, sampleRate) {
+  if (!samples) return null;
+  if (!beatCache.has(samples)) beatCache.set(samples, findBeats(samples, sampleRate));
+  return beatCache.get(samples);
 }
 
 let framedCache = { key: null, list: null };
@@ -47,6 +55,8 @@ export function buildJob({ covers, audio, songFile, choices }) {
     songFile,
     samples: samplesOf(audio),
     sampleRate: audio?.sampleRate ?? 48000,
+    // Beats are only worked out once someone turns a beat effect on.
+    beats: choices.beat ? beatsOf(samplesOf(audio), audio?.sampleRate ?? 48000) : null,
   };
 }
 

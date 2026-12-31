@@ -67,6 +67,10 @@ console.log('lyric style shown:', !$('lyricStyle').hidden, '| fonts', $('fontChi
 $('lookChips').children[2].click();
 console.log('look Karaoke Night ->', state.choices.lyricMotion, state.choices.theme, state.choices.waveStyle);
 console.log('summary now:', $('sumExtras').textContent);
+$('beatTile').click();
+console.log('beat on:', state.choices.beat, '| chips', $('beatChips').children.length, '| style shown', !$('beatStyle').hidden);
+$('beatChips').children[3].click();
+console.log('beat style now:', state.choices.beat, '| summary', $('sumExtras').textContent);
 console.log('no Next button left:', !w.document.getElementById('next'));
 console.log('errors:', errors.length ? errors.map(String) : 'none');
 process.exit(0);

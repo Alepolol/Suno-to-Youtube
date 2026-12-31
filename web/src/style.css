@@ -243,3 +243,8 @@ details { margin-top: 14px; }
 .sync-run .tap { height: 120px; font-size: 26px; margin-top: auto; }
 .sync-run #syncDone { margin-top: auto; }
 #syncBar { height: 100%; width: 0; background: var(--grad); }
+
+/* Links to the search pages, at the very bottom. */
+.foot { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; }
+.foot a { color: var(--muted); text-decoration: none; }
+.foot a:hover { color: #fff; }

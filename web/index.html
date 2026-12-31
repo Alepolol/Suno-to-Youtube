@@ -83,6 +83,11 @@
           <span class="tile-text"><b>Lyrics <i class="pro-badge">PRO</i></b><span id="lyricsSub">Words on screen, in time with the song</span></span>
           <span class="tile-end" id="lyricsEnd"></span>
         </div>
+        <div class="tile" id="beatTile">
+          <span class="tile-icon" data-icon="beat"></span>
+          <span class="tile-text"><b>Moves with the beat <i class="pro-badge">PRO</i></b><span>Your picture pulses and flashes on every hit, and goes big on the drop</span></span>
+          <label class="switch"><input id="beat" type="checkbox" /><span></span></label>
+        </div>
         <div class="tile" id="slideTile">
           <span class="tile-icon" data-icon="photos"></span>
           <span class="tile-text"><b>Photo slideshow <i class="pro-badge">PRO</i></b><span id="slideSub">Add more photos that fade through the song</span></span>
@@ -114,6 +119,10 @@
             <div class="chips" id="motionChips"></div>
             <p class="label">Position</p>
             <div class="segmented" id="positionChips"></div>
+          </div>
+          <div id="beatStyle" hidden>
+            <p class="label">Beat effect</p>
+            <div class="chips" id="beatChips"></div>
           </div>
           <p class="label">Wave style</p>
           <div class="chips" id="waveChips"></div>
@@ -186,6 +195,13 @@
     </section>
     </aside>
     </div>
+    <footer class="foot">
+      <a href="/suno-to-youtube/">Suno to YouTube</a>
+      <a href="/mp3-to-video/">MP3 to video</a>
+      <a href="/lyric-video-maker/">Lyric video maker</a>
+      <a href="/audio-to-video/">Audio to video</a>
+      <a href="/music-visualizer/">Music visualizer</a>
+    </footer>
   </main>
 
   <!-- Pro sheet (opens from locked extras and the i button) -->
@@ -198,6 +214,7 @@
       <ul class="perks">
         <li>Unlimited videos (free is 3 a day)</li>
         <li>Lyric videos: 17 fonts, 5 effects, 7 animations</li>
+        <li>Picture that moves with the beat</li>
         <li>Photo slideshow, up to 10 photos</li>
         <li>Moving picture (slow zoom)</li>
         <li>All 6 sound waves and 11 colour themes</li>
