@@ -2,10 +2,10 @@
 // (lib/models/frame_options.dart). Width/height null = follow the photo.
 export const SHAPES = {
   original: { label: 'Same as photo', width: null, height: null },
-  landscape: { label: '16:9 (YouTube)', width: 1920, height: 1080 },
-  portrait: { label: '9:16 (Shorts, TikTok)', width: 1080, height: 1920 },
-  square: { label: '1:1 (Square)', width: 1080, height: 1080 },
-  fourFive: { label: '4:5 (Instagram)', width: 1080, height: 1350 },
+  landscape: { label: '16:9', width: 1920, height: 1080 },
+  portrait: { label: '9:16', width: 1080, height: 1920 },
+  square: { label: '1:1', width: 1080, height: 1080 },
+  fourFive: { label: '4:5', width: 1080, height: 1350 },
 };
 
 export const FITS = {

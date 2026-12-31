@@ -2,105 +2,199 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0a" />
   <title>OptiRender: turn your song and cover into a video</title>
   <meta name="description" content="Turn a song and a cover picture into a 1080p music video, right in your browser. Nothing is uploaded." />
   <link rel="icon" href="/icon-512.png" />
+  <link rel="apple-touch-icon" href="/icon-512.png" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
-  <main class="wrap">
-    <header class="top">
-      <img src="/icon-512.png" alt="" class="logo" />
-      <div>
-        <h1>OptiRender</h1>
-        <p class="muted">Your song and cover become a video. Made in your browser, nothing is uploaded.</p>
+  <main class="app">
+    <!-- Header: progress bars, step count, title (same as the Android app) -->
+    <header class="head">
+      <div class="bars" id="bars"></div>
+      <div class="row-between">
+        <span class="step-count" id="stepCount">STEP 1 OF 4</span>
+        <button class="icon-btn" id="openPro" aria-label="Pro and about">
+          <svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16z"/></svg>
+        </button>
       </div>
+      <h1 class="grad-text" id="stepTitle">Your song</h1>
+      <p class="muted" id="stepSub">Pick your track.</p>
     </header>
 
     <p id="problem" class="notice" hidden></p>
 
-    <section class="card">
-      <h2>1. Your song</h2>
-      <label class="pick">
-        <input id="song" type="file" accept="audio/*,.mp3,.wav,.m4a" />
-        <span id="songLabel">Pick an MP3, WAV or M4A</span>
-      </label>
-      <label class="field">Title (Song - Artist)
-        <input id="title" type="text" placeholder="My Song - My Name" />
-      </label>
+    <!-- Step 1: song -->
+    <section class="step" data-step="0">
+      <button class="pick" id="songPick">
+        <span class="pick-icon" data-icon="music"></span>
+        <span class="pick-text"><b id="songTitle">Choose a song</b><span id="songSub">An MP3, M4A or WAV</span></span>
+      </button>
+      <input id="songFile" type="file" accept="audio/*,.mp3,.wav,.m4a" hidden />
+      <div id="titleBox" hidden>
+        <label class="label" for="title">Video title</label>
+        <div class="input-row">
+          <input id="title" type="text" placeholder="Song title" autocomplete="off" />
+          <button class="icon-btn" id="copyTitle" aria-label="Copy title"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg></button>
+        </div>
+        <p class="hint">Used for the file name. Write it as Song - Artist for the title card.</p>
+      </div>
     </section>
 
-    <section class="card">
-      <h2>2. Your cover and layout</h2>
-      <label class="pick">
-        <input id="cover" type="file" accept="image/*" multiple />
-        <span id="coverLabel">Pick a picture (Pro: up to 10 for a slideshow)</span>
-      </label>
-      <div class="row">
-        <label class="field">Shape <select id="shape"></select></label>
-        <label class="field">Empty space <select id="fit"></select></label>
+    <!-- Step 2: cover and layout -->
+    <section class="step" data-step="1" hidden>
+      <button class="pick" id="coverPick">
+        <span class="pick-icon" data-icon="image"></span>
+        <span class="pick-text"><b id="coverTitle">Choose a cover</b><span id="coverSub">Any photo or artwork</span></span>
+      </button>
+      <input id="coverFile" type="file" accept="image/*" hidden />
+      <div id="layoutBox" hidden>
+        <canvas id="coverPreview" class="preview"></canvas>
+        <p class="label">Video shape</p>
+        <div class="chips" id="shapeChips"></div>
+        <div id="fitBox">
+          <p class="label">Fill empty space with</p>
+          <div class="segmented" id="fitChips"></div>
+        </div>
+        <p class="hint" id="shapeHint"></p>
       </div>
-      <div class="row">
-        <label class="check"><input id="wave" type="checkbox" checked /> Sound wave</label>
-        <select id="waveStyle"></select>
-        <select id="theme"></select>
-        <label class="check"><input id="titleCard" type="checkbox" checked /> Title card</label>
-        <label class="check"><input id="zoom" type="checkbox" /> Slow zoom</label>
-      </div>
-      <canvas id="preview" class="preview" width="16" height="9"></canvas>
     </section>
 
-    <section class="card">
-      <h2>3. Make video</h2>
-      <button id="make" class="go" disabled>Make video</button>
-      <p id="left" class="muted small"></p>
-      <div id="progressBox" hidden>
-        <div class="bar"><div id="bar"></div></div>
-        <p id="progressText" class="small">Starting</p>
-        <p class="muted small">Keep this tab open and on screen until it finishes.</p>
-        <button id="stop" class="ghost">Stop</button>
+    <!-- Step 3: extras, with the live preview pinned on top -->
+    <section class="step" data-step="2" hidden>
+      <div class="live" id="liveBox">
+        <div class="live-frame">
+          <canvas id="livePreview" class="preview"></canvas>
+          <button class="play" id="livePlay" aria-label="Play preview"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+        </div>
+        <p class="hint center" id="liveHint">Your video, live. Tap play to hear it with the wave.</p>
       </div>
-      <div id="done" hidden>
-        <video id="result" controls playsinline class="preview"></video>
-        <div class="row">
-          <button id="share" class="go">Share (pick YouTube)</button>
-          <button id="download" class="ghost">Download MP4</button>
+      <div class="scroll-list">
+        <div class="tile" id="waveTile">
+          <span class="tile-icon" data-icon="wave"></span>
+          <span class="tile-text"><b>Sound wave</b><span>Animated wave that moves with your song. Free!</span></span>
+          <label class="switch"><input id="wave" type="checkbox" checked /><span></span></label>
+        </div>
+        <div class="tile" id="slideTile">
+          <span class="tile-icon" data-icon="photos"></span>
+          <span class="tile-text"><b>Photo slideshow <i class="pro-badge">PRO</i></b><span id="slideSub">Add more photos that fade through the song</span></span>
+          <span class="tile-end" id="slideEnd"></span>
+        </div>
+        <input id="slideFiles" type="file" accept="image/*" multiple hidden />
+        <div class="tile" id="zoomTile">
+          <span class="tile-icon" data-icon="zoom"></span>
+          <span class="tile-text"><b>Moving picture <i class="pro-badge">PRO</i></b><span>Your picture slowly zooms in and out, like a film</span></span>
+          <label class="switch"><input id="zoom" type="checkbox" /><span></span></label>
+        </div>
+        <div class="tile" id="titleTile">
+          <span class="tile-icon" data-icon="title"></span>
+          <span class="tile-text"><b>Title card</b><span>Song name and artist fade in at the start. Free!</span></span>
+          <label class="switch"><input id="titleCard" type="checkbox" /><span></span></label>
+        </div>
+        <div class="style-box">
+          <h3>Style</h3>
+          <p class="note" id="styleNote">Try any style on the preview for free. Styles go into your video with Pro.</p>
+          <p class="label">Wave style</p>
+          <div class="chips" id="waveChips"></div>
+          <p class="label">Colours</p>
+          <div class="chips" id="themeChips"></div>
+        </div>
+        <p class="hint center">Optional. Tap Next to skip.</p>
+      </div>
+    </section>
+
+    <!-- Step 4: make and publish -->
+    <section class="step" data-step="3" hidden>
+      <div class="summary">
+        <canvas id="summaryThumb" class="thumb"></canvas>
+        <div>
+          <b id="sumTitle">Untitled</b>
+          <span class="muted" id="sumLayout"></span>
+          <span class="accent small" id="sumExtras"></span>
         </div>
       </div>
-    </section>
-
-    <section class="card" id="proCard">
-      <h2>OptiRender Pro</h2>
-      <div id="proOff">
-        <p class="muted small">Unlimited videos, photo slideshow (up to 10), all 6 sound waves and 8 colours.</p>
-        <div id="plans" class="row"></div>
-        <label class="field">Email for your receipt
-          <input id="email" type="email" autocomplete="email" placeholder="you@example.com" />
-        </label>
-        <button id="buy" class="go">Get Pro</button>
-        <p class="muted small">Secure payment by CHIP. Card payments renew by themselves and you can stop them any time. Online banking (FPX) pays for one period.</p>
-        <details>
-          <summary class="small">Already have Pro on another device?</summary>
-          <div class="row">
-            <input id="keyInput" type="text" placeholder="Your Pro key" />
-            <button id="useKey" class="ghost">Use key</button>
+      <div id="makeBox">
+        <button class="go" id="make">Make video</button>
+        <p class="hint center" id="left"></p>
+      </div>
+      <div id="progressBox" hidden>
+        <p class="stage" id="stage">Making your video</p>
+        <div class="bar"><div id="bar"></div></div>
+        <p class="accent center" id="timeLeft"></p>
+        <p class="hint center">Keep this tab open and on screen until it finishes.</p>
+        <button class="text-btn" id="stop">Cancel</button>
+      </div>
+      <div id="doneBox" hidden>
+        <div class="ready-card">
+          <b>Video ready</b>
+          <video id="result" controls playsinline class="preview"></video>
+          <div class="btn-row">
+            <button class="small-btn" id="download">Save video</button>
+            <button class="go" id="share">Share to YouTube</button>
           </div>
-        </details>
+          <p class="hint">On a phone, pick YouTube in the menu that opens. On a computer, save it and upload at youtube.com.</p>
+        </div>
+        <div class="yt-card">
+          <b>YouTube text</b>
+          <p class="hint">Tap a row to copy it, then paste it into YouTube.</p>
+          <textarea id="about" placeholder="About this song (optional): the story behind it..."></textarea>
+          <button class="copy-row" data-copy="title"><b>Title</b><span id="ytTitle"></span></button>
+          <button class="copy-row" data-copy="description"><b>Description</b><span id="ytDesc"></span></button>
+          <button class="copy-row" data-copy="tags"><b>Tags</b><span id="ytTags"></span></button>
+          <label class="check"><input id="credit" type="checkbox" checked /> Credit the app in the description</label>
+        </div>
+        <button class="small-btn wide" id="sameLook">Next song, same look</button>
+        <button class="text-btn" id="startOver">Start from scratch</button>
       </div>
-      <div id="proOn" hidden>
-        <p id="proLine"></p>
-        <p class="muted small">Your Pro key. Save it to use Pro on another device or browser:</p>
-        <div class="row"><code id="proKey"></code><button id="copyKey" class="ghost">Copy</button></div>
-        <button id="cancelPro" class="ghost">Stop renewing</button>
-      </div>
-      <p id="proMsg" class="small"></p>
     </section>
 
-    <footer class="muted small">
-      By Optimist Creative Studio. Also on Google Play.
-    </footer>
+    <!-- Back / Next, like the app's bottom bar -->
+    <nav class="bottom" id="bottomBar">
+      <button class="text-btn" id="back" hidden>&larr; Back</button>
+      <button class="go" id="next" disabled>Next &rarr;</button>
+    </nav>
   </main>
+
+  <!-- Pro sheet (opens from locked extras and the i button) -->
+  <dialog id="proSheet" class="sheet">
+    <div class="sheet-head">
+      <h2 class="grad-text">OptiRender Pro</h2>
+      <button class="icon-btn" id="closePro" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
+    </div>
+    <div id="proOff">
+      <ul class="perks">
+        <li>Unlimited videos (free is 3 a day)</li>
+        <li>Photo slideshow, up to 10 photos</li>
+        <li>Moving picture (slow zoom)</li>
+        <li>All 6 sound waves and 11 colour themes</li>
+      </ul>
+      <div id="plans" class="plans"></div>
+      <label class="label" for="email">Email for your receipt</label>
+      <input id="email" type="email" autocomplete="email" placeholder="you@example.com" />
+      <button id="buy" class="go">Get Pro</button>
+      <p class="hint">Secure payment by CHIP. Card payments renew by themselves and you can stop them any time. Online banking (FPX) pays for one period.</p>
+      <details>
+        <summary class="hint">Already have Pro on another device?</summary>
+        <div class="input-row">
+          <input id="keyInput" type="text" placeholder="Your Pro key" />
+          <button id="useKey" class="small-btn">Use key</button>
+        </div>
+      </details>
+    </div>
+    <div id="proOn" hidden>
+      <p id="proLine"></p>
+      <p class="hint">Your Pro key. Save it to use Pro on another device or browser:</p>
+      <div class="input-row"><code id="proKey"></code><button id="copyKey" class="small-btn">Copy</button></div>
+      <button id="cancelPro" class="text-btn">Stop renewing</button>
+    </div>
+    <p id="proMsg" class="small"></p>
+    <p class="hint">By Optimist Creative Studio. Also on Google Play. Your song and pictures never leave your device.</p>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

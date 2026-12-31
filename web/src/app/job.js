@@ -1,8 +1,9 @@
 import { frameCover } from '../render/frame.js';
 import { decodeSong, monoSamples } from '../render/audio.js';
 
-// Turns the user's choices into a ready-to-render "job": the framed
+// Turns the user's choices into a ready-to-draw "job": the framed
 // picture(s), the decoded song and the wave samples. Mirrors render_job.dart.
+// Framing (with its blur) is cached, so the live preview stays smooth.
 
 export const MAX_PHOTOS = 10;
 
@@ -16,21 +17,35 @@ export function titleFromFile(name) {
   return name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s*\(\d+\)\s*$/, '').trim();
 }
 
-export function buildJob({ covers, audio, songFile, choices }) {
-  const opts = { shape: choices.shape, fit: choices.fit, shade: choices.wave };
-  // The first picture decides the frame size for the rest.
+const sampleCache = new WeakMap();
+function samplesOf(audio) {
+  if (!audio) return null;
+  if (!sampleCache.has(audio)) sampleCache.set(audio, monoSamples(audio));
+  return sampleCache.get(audio);
+}
+
+let framedCache = { key: null, list: null };
+function framedFor(covers, opts) {
+  const key = [covers.length, ...covers, opts.shape, opts.fit, opts.shade].join('|');
+  if (framedCache.key === key && framedCache.covers === covers) return framedCache.list;
   const first = frameCover(covers[0], opts);
   const size = { width: first.width, height: first.height };
-  const framedList = [first, ...covers.slice(1).map((c) => frameCover(c, { ...opts, size }))];
+  const list = [first, ...covers.slice(1).map((c) => frameCover(c, { ...opts, size }))];
+  framedCache = { key, covers, list };
+  return list;
+}
+
+export function buildJob({ covers, audio, songFile, choices }) {
+  const framedList = framedFor(covers, { shape: choices.shape, fit: choices.fit, shade: choices.wave });
   return {
     ...choices,
     framedList,
-    width: size.width,
-    height: size.height,
+    width: framedList[0].width,
+    height: framedList[0].height,
     fps: 30,
     audio,
     songFile,
-    samples: audio ? monoSamples(audio) : null,
+    samples: samplesOf(audio),
     sampleRate: audio?.sampleRate ?? 48000,
   };
 }

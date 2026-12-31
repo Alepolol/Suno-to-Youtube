@@ -17,7 +17,7 @@ export function titleAlpha(t) {
   return 1;
 }
 
-export function drawTitle(ctx, { title, width, height, t }) {
+export function drawTitle(ctx, { title, width, height, t, accent = '#ffd54f' }) {
   const a = titleAlpha(t);
   const { song, artist } = split(title || '');
   if (a <= 0 || !song) return;
@@ -32,7 +32,7 @@ export function drawTitle(ctx, { title, width, height, t }) {
   ctx.font = `800 ${Math.round(base * 0.085)}px Poppins, system-ui, sans-serif`;
   ctx.fillText(song.toUpperCase(), width / 2, height * 0.3, width * 0.86);
   if (artist) {
-    ctx.fillStyle = '#ffd166';
+    ctx.fillStyle = accent;
     ctx.font = `600 ${Math.round(base * 0.045)}px Poppins, system-ui, sans-serif`;
     ctx.fillText(artist.toUpperCase(), width / 2, height * 0.3 + base * 0.09, width * 0.86);
   }

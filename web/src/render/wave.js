@@ -1,13 +1,14 @@
 import { waveFill } from './themes.js';
 
 // The animated sound wave, drawn straight from the song's samples.
-// Six looks like the Android app. Bars and Classic are free, the rest Pro.
+// Six looks like the Android app. Classic is free, the rest Pro.
 // Sits near the bottom, 18% of the frame tall.
 
+// Same names and order as the Android app (wave_style.dart).
 export const WAVES = {
-  bars: 'Bars', classic: 'Classic', line: 'Line', peaks: 'Peaks', skyline: 'Skyline', led: 'LED',
+  classic: 'Classic', line: 'Line', led: 'LED', peaks: 'Peaks', bars: 'Equaliser', skyline: 'Skyline',
 };
-export const FREE_WAVES = ['bars', 'classic'];
+export const FREE_WAVES = ['classic'];
 
 /** Loudness (0..1) of [count] equal slices of the samples at time [t]. */
 function slices(samples, sampleRate, t, fps, count) {

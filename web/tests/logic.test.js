@@ -30,8 +30,8 @@ test('title card fades in and out within 4 seconds', () => {
 
 import { proFeaturesUsed } from '../src/app/pro-rules.js';
 
-test('free covers one picture with a white Bars or Classic wave', () => {
-  const base = { wave: true, waveStyle: 'bars', theme: 'white' };
+test('free covers one picture with the Classic wave and colours', () => {
+  const base = { wave: true, waveStyle: 'classic', theme: 'white' };
   assert.deepEqual(proFeaturesUsed(base, 1), []);
   assert.deepEqual(proFeaturesUsed({ ...base, waveStyle: 'led', theme: 'gold' }, 3), ['slideshow', 'wave style', 'wave colour']);
   // With the wave off, its style and colour don't matter.
