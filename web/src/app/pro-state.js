@@ -61,6 +61,8 @@ export async function finishPayment(order) {
     const r = await claimOrder(order).catch(() => ({ waiting: true }));
     if (r.key) {
       write(KEY, r.key);
+      // The checkout operation has been completed; a later deliberate purchase is a new operation.
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith('optirender.checkout.')) localStorage.removeItem(k); } catch {}
       return remember(r);
     }
     if (!r.waiting) return r;

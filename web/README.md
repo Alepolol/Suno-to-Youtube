@@ -85,3 +85,20 @@ Server code: `worker/` (Cloudflare Worker, free plan, D1 database `worker/schema
 site and server together. The flow was tested against a fake CHIP: checkout,
 signed callback (fake signature refused, repeat ignored), claim once, status,
 daily renewal, dead card, stop renewing.
+
+
+## Stripe Billing repair (deployment runbook)
+
+New web purchases use Stripe-hosted Checkout with recurring Billing. Prices are RM5.49 every 31 days and RM53.99 every 366 days, inclusive of applicable tax. Existing CHIP and one-time Stripe purchases remain as originally agreed. Do not convert one-time purchases to subscriptions without a fresh checkout and consent. Android Google Play billing is separate.
+
+Before deploying:
+1. Back up the production D1 database and confirm the deployment branch. Use a **separate sandbox Worker and D1 database** to test first. The additive tables in schema.sql are also created idempotently on demand; do not drop or replace existing tables. The existing first_purchase column is retained.
+2. Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET as encrypted Cloudflare Worker secrets. Use a least-privilege Stripe key; don't commit secrets. Limit checkout creation and claim requests with Cloudflare rate limiting. Keep the sandbox keys out of the live Worker.
+3. In the correct Stripe account, register the Worker endpoint /api/stripe/webhook using API version 2026-12-16.endive. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, invoice.paid, invoice.payment_failed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, charge.dispute.created, charge.refunded, and radar.early_fraud_warning.created. Confirm the signing secret belongs to this exact endpoint and mode.
+4. Enable Stripe Customer Portal payment method updates and cancellation at period end. Disable plan switching and resuming canceled subscriptions until those flows are explicitly supported. The existing Stop renewing button directly cancels at period end.
+5. Verify Checkout creates the exact 31/366-day recurring price, and test successful, canceled, delayed and failed payments, renewal, duplicate event delivery, lost browser response, and cancellation using Stripe test mode. Use Stripe test clocks for renewal testing. Never test forged events against production. The unit tests run with Node 22.13+ via node --test tests/stripe.test.js.
+6. Verify tax settings and active registrations in the actual live account with your tax advisor. Prices are inclusive, but automatic Stripe Tax is **not enabled** until registration and the product tax code are confirmed. Review the updated privacy/terms before publishing.
+7. Deploy the reviewed branch and verify the real endpoint delivers valid events and rejects invalid signatures. Reconcile existing one-time Stripe order records with successful Stripe Checkout sessions and payments before trusting old entitlements (the previous webhook did not authenticate requests). Do not delete customer data or revoke legitimate paid time without review.
+8. Monitor Stripe webhook delivery errors, payment failures and the D1 stripe_review_events table; verified full refunds and disputes suspend access for manual review. Partial refunds and early fraud warnings are recorded for manual review. Decide whether to resume, cancel or refund through Stripe; review active billing for any held subscription. Set up notifications for these operational alerts.
+
+Local tests use mocked Stripe responses and an in-memory database (no real charges); they are not a replacement for a deployed sandbox end-to-end test.

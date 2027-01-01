@@ -23,3 +23,21 @@ CREATE TABLE IF NOT EXISTS payments (
   amount      INTEGER NOT NULL,
   paid_at     INTEGER NOT NULL
 );
+
+-- Stripe Billing is isolated from the legacy CHIP renewal worker.
+CREATE TABLE IF NOT EXISTS stripe_orders (
+  order_id TEXT PRIMARY KEY REFERENCES subs(order_id),
+  origin TEXT NOT NULL,
+  session_id TEXT UNIQUE,
+  subscription_id TEXT UNIQUE,
+  risk_hold INTEGER NOT NULL DEFAULT 0,
+  last_event_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS pro_claims (
+  order_id TEXT PRIMARY KEY REFERENCES subs(order_id),
+  nonce TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS stripe_review_events (
+  event_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, kind TEXT NOT NULL, created_at INTEGER NOT NULL
+);
