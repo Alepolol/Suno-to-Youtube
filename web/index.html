@@ -9,6 +9,7 @@
     gtag('js', new Date());
     gtag('config', 'G-27ZZXBLN0T');
   </script>
+  <script type="module" src="/src/main.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0a0a" />
@@ -324,23 +325,18 @@
       <button id="buy" class="go">Get Pro</button>
       <p class="hint">Secure payment by CHIP. Card payments renew by themselves and you can stop them any time. Online banking (FPX) pays for one period. See our <a href="/terms/">terms</a> and <a href="/privacy/">privacy policy</a>.</p>
       <details>
-        <summary class="hint">Already have Pro on another device?</summary>
-        <div class="input-row">
-          <input id="keyInput" type="text" placeholder="Your Pro key" />
-          <button id="useKey" class="small-btn">Use key</button>
-        </div>
+        <summary>Already have a Pro key?</summary>
+        <div class="input-row"><input id="keyInput" type="text" placeholder="Paste your Pro key" /><button id="useKey" class="small-btn">Use key</button></div>
       </details>
     </div>
     <div id="proOn" hidden>
       <p id="proLine"></p>
-      <p class="hint">Your Pro key. Save it to use Pro on another device or browser:</p>
       <div class="input-row"><code id="proKey"></code><button id="copyKey" class="small-btn">Copy</button></div>
       <button id="cancelPro" class="text-btn">Stop renewing</button>
     </div>
     <p id="proMsg" class="small"></p>
     <p class="hint">By Optimist Creative Studio. Also on Google Play. Your song and pictures never leave your device.</p>
   </dialog>
-
 
   <!-- Lyrics: paste, then sync by tapping (like lyrics_screen and lyric_sync_screen) -->
   <dialog id="lyricSheet" class="sheet tall">
@@ -350,4 +346,5 @@
         <button class="icon-btn" id="closeLyrics" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
       </div>
       <p class="hint" id="lyricIntro">Paste your lyrics. Tags like [Verse 1] and notes like (softly) are removed automatically.</p>
-      <textarea id="lyricText" class="lyric-text" plac
+      <textarea id="lyricText" class="lyric-text" placeholder="[Verse 1]&#10;First line...&#10;Second line..."></textarea>
+      <p class="hi
