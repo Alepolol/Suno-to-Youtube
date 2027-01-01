@@ -14,68 +14,52 @@ import { setupPaywall, renderPaywall, openPro, proMessage } from './ui/paywall.j
 import { drawIcons } from './ui/icons.js';
 import { loadFont } from './render/lyric-styles.js';
 
-function safe(id, fn) {
-  const el = document.getElementById(id);
-  if (el) fn(el);
+function forceOpen() {
+  const sheet = document.getElementById('proSheet');
+  if (sheet && sheet.showModal) sheet.showModal();
 }
 
 function render() {
-  renderPage();
-  renderSong();
-  renderCover();
-  if (coverDone()) {
-    renderExtras();
-    renderLive();
-  }
-  renderPublish();
-  renderPaywall();
-  drawIcons();
-}
-
-async function handleReturn() {
-  const q = new URLSearchParams(location.search);
-  const back = q.get('paid') || q.get('payment');
-  history.replaceState(null, '', location.pathname);
-  if (!back) return null;
-  const work = await takeWork();
-  if (work) {
-    set({ choices: work.choices });
-    if (work.songFile) await useSong(work.songFile, { scroll: false });
-    if (work.coverFiles?.length) await useCovers(work.coverFiles, { scroll: false });
-  }
-  if (q.get('payment') === 'failed') openPro('The payment did not go through. You have not been charged.');
-  if (q.get('payment') === 'cancelled') openPro('Payment cancelled.');
-  const order = q.get('paid');
-  if (!order) return null;
-  openPro('Confirming your payment...');
-  const r = await finishPayment(order);
-  proMessage(r.error || 'Thank you! Pro is on. Save your Pro key below.');
-  return r.error ? null : r;
+  try { renderPage(); } catch {}
+  try { renderSong(); } catch {}
+  try { renderCover(); } catch {}
+  try { if (coverDone()) { renderExtras(); renderLive(); } } catch {}
+  try { renderPublish(); } catch {}
+  try { renderPaywall(); } catch {}
+  try { drawIcons(); } catch {}
 }
 
 async function start() {
-  onChange(render);
-  placePreview();
-  setupSong();
-  setupCover();
-  setupExtras(openPro);
-  setupLive();
-  setupLyrics();
-  setupDemo();
-  safe('heroPro', el => el.addEventListener('click', () => openPro()));
-  safe('livePlay', el => el.addEventListener('click', stopDemo));
-  setupPublish(openPro);
-  setupPaywall();
-  const problem = browserProblem();
-  const p = document.getElementById('problem');
-  if (p) {
-    p.hidden = !problem;
-    p.textContent = problem || '';
-  }
-  render();
-  const paid = await handleReturn();
-  set({ pro: paid ?? (await refreshPro()) });
-  loadFont(state.choices.lyricFont).then(() => set({}));
+  try { onChange(render); } catch {}
+  try { placePreview(); } catch {}
+  try { setupSong(); } catch {}
+  try { setupCover(); } catch {}
+  try { setupExtras(openPro); } catch {}
+  try { setupLive(); } catch {}
+  try { setupLyrics(); } catch {}
+  try { setupDemo(); } catch {}
+  try { setupPublish(openPro); } catch {}
+  try { setupPaywall(); } catch {}
+
+  const hero = document.getElementById('heroPro');
+  const info = document.getElementById('openPro');
+  if (hero) hero.onclick = forceOpen;
+  if (info) info.onclick = forceOpen;
+
+  try { render(); } catch {}
+  try {
+    const paid = await (async () => {
+      const q = new URLSearchParams(location.search);
+      const order = q.get('paid');
+      if (!order) return null;
+      openPro('Confirming your payment...');
+      const r = await finishPayment(order);
+      proMessage(r.error || 'Thank you! Pro is on. Save your Pro key below.');
+      return r.error ? null : r;
+    })();
+    set({ pro: paid ?? (await refreshPro()) });
+  } catch {}
+  try { loadFont(state.choices.lyricFont).then(() => set({})); } catch {}
 }
 
 start();
