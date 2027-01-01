@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS subs (
   cancelled    INTEGER NOT NULL DEFAULT 0,
   claimed      INTEGER NOT NULL DEFAULT 0,
   last_charge  INTEGER,            -- when we last tried to renew
+  first_purchase TEXT,             -- CHIP purchase id of the first payment (to double-check it)
   created_at   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS subs_due ON subs (status, paid_until);

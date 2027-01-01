@@ -1,6 +1,6 @@
 import { PLANS } from '../plans.js';
 import { createPurchase } from '../chip.js';
-import { insertOrder } from '../db.js';
+import { insertOrder, update, upgradeDb } from '../db.js';
 import { json, readJson, randomId } from '../http.js';
 
 // POST /api/checkout {plan, email} -> {url} of CHIP's payment page.
@@ -26,5 +26,8 @@ export async function checkout(request, env) {
     },
     callback: `${site}/api/chip/callback`,
   });
+  // Kept so the buyer still gets Pro if CHIP's callback never arrives.
+  await upgradeDb(env);
+  await update(env, order.order_id, { first_purchase: purchase.id }).catch(() => {});
   return json({ url: purchase.checkout_url });
 }

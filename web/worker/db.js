@@ -1,5 +1,13 @@
 // Small helpers around the D1 database (see schema.sql).
 
+// Columns added after the first launch. Added to the live database the
+// first time they're needed, so nobody has to run anything by hand.
+let upgraded = null;
+export function upgradeDb(env) {
+  upgraded ??= env.DB.prepare('ALTER TABLE subs ADD COLUMN first_purchase TEXT').run().catch(() => {}); // already there
+  return upgraded;
+}
+
 export const findByOrder = (env, id) =>
   env.DB.prepare('SELECT * FROM subs WHERE order_id = ?').bind(id).first();
 
