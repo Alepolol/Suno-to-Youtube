@@ -8,9 +8,9 @@ import { json, readJson, randomId } from '../http.js';
 export async function stripeCheckout(request, env) {
   const { plan, email } = await readJson(request);
   if (!PLANS[plan]) return json({ error: 'Pick monthly or yearly.' }, 400);
-  if (typeof email !== 'string' || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 200) {
-    return json({ error: 'Please type a valid email.' }, 400);
-  }
+  if (typeof email !== 'string' || !email.includes('@') || email.length < 5 || email.length > 200) {
+  return json({ error: 'Please type a valid email.' }, 400);
+}
   if (!env.STRIPE_SECRET_KEY) return json({ error: 'Stripe is not set up yet.' }, 503);
 
   const order = { order_id: randomId(12), pro_key: randomId(24), email: email.trim().toLowerCase(), plan };
