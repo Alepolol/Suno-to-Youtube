@@ -3,6 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PAGES, SITE, PLAY } from './pages.js';
+import { LEGAL, LEGAL_UPDATED, DRAFT } from './legal.js';
 
 const pub = fileURLToPath(new URL('../public/', import.meta.url));
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -70,15 +71,52 @@ function page(p) {
 `;
 }
 
+function legalPage(p) {
+  const other = LEGAL.find((o) => o !== p);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${esc(p.title)} | OptiRender</title>
+<meta name="description" content="${esc(p.description)}" />
+<link rel="canonical" href="${SITE}/${p.slug}/" />
+${DRAFT ? '<meta name="robots" content="noindex" />' : ''}
+<link rel="icon" href="/icon-512.png" />
+<meta name="theme-color" content="#0a0a0a" />
+<style>${css}
+.updated{color:#9a9a9a;font-size:14px;margin:0}.sum{font-size:19px;font-weight:600;color:#fff}</style>
+</head>
+<body>
+<main>
+<a class="brand" href="/"><img src="/icon-512.png" alt="" /><span class="grad">OptiRender</span></a>
+<h1>${esc(p.title)}</h1>
+<p class="updated">Optimist Creative Studio · Last updated ${LEGAL_UPDATED}</p>
+<p class="sum">${esc(p.summary)}</p>
+${p.sections.map(([h, paras]) => `<h2>${esc(h)}</h2>\n${paras.map((x) => `<p>${esc(x)}</p>`).join('\n')}`).join('\n')}
+<footer>
+<p><a href="/">Make a video</a><a href="/${other.slug}/">${esc(other.title)}</a></p>
+</footer>
+</main>
+</body>
+</html>
+`;
+}
+
+for (const p of LEGAL) {
+  mkdirSync(`${pub}${p.slug}`, { recursive: true });
+  writeFileSync(`${pub}${p.slug}/index.html`, legalPage(p));
+}
+
 for (const p of PAGES) {
   mkdirSync(`${pub}${p.slug}`, { recursive: true });
   writeFileSync(`${pub}${p.slug}/index.html`, page(p));
 }
-const urls = ['', ...PAGES.map((p) => `${p.slug}/`)];
+const urls = ['', ...PAGES.map((p) => `${p.slug}/`), ...(DRAFT ? [] : LEGAL.map((p) => `${p.slug}/`))];
 writeFileSync(`${pub}sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}
 </urlset>
 `);
 writeFileSync(`${pub}robots.txt`, `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
-console.log(`Wrote ${PAGES.length} search pages, sitemap.xml and robots.txt`);
+console.log(`Wrote ${PAGES.length} search pages, ${LEGAL.length} legal pages, sitemap.xml and robots.txt`);
