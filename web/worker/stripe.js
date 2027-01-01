@@ -14,14 +14,13 @@ async function stripeCall(env, method, path, body) {
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const err = new Error(`Stripe ${method} \( {path} failed ( \){res.status})`);
+    const err = new Error(`Stripe ${method} \( {path} failed ( \){res.status}): ${JSON.stringify(data)}`);
     err.data = data;
     throw err;
   }
   return data;
 }
 
-/** Creates a Stripe Checkout Session (test mode) and returns the session. */
 export function createCheckoutSession(env, { email, plan, price, orderId, successUrl, cancelUrl }) {
   return stripeCall(env, 'POST', '/checkout/sessions', {
     mode: 'payment',
@@ -37,7 +36,6 @@ export function createCheckoutSession(env, { email, plan, price, orderId, succes
   });
 }
 
-/** Verifies a Stripe webhook signature (v1). Returns the event or null. */
 export async function verifyWebhook(env, body, signature) {
   if (!signature || !env.STRIPE_WEBHOOK_SECRET) return null;
   const parts = Object.fromEntries(signature.split(',').map(p => p.split('=')));
@@ -57,7 +55,6 @@ export async function verifyWebhook(env, body, signature) {
   const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(payload));
   const expected = [...new Uint8Array(mac)].map(b => b.toString(16).padStart(2, '0')).join('');
 
-  // Constant-time compare
   if (expected.length !== sig.length) return null;
   let diff = 0;
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
