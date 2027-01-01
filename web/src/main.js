@@ -14,8 +14,16 @@ import { setupPaywall, renderPaywall, openPro, proMessage } from './ui/paywall.j
 import { drawIcons } from './ui/icons.js';
 import { loadFont } from './render/lyric-styles.js';
 
-// Wires the page together: one long page with the app's look, a live preview,
-// the Pro sheet, and coming back from CHIP's payment page.
+function showError(msg) {
+  const el = document.getElementById('problem');
+  if (el) {
+    el.hidden = false;
+    el.textContent = 'DEBUG: ' + msg;
+    el.style.color = 'red';
+    el.style.fontWeight = 'bold';
+  }
+  alert('DEBUG ERROR:\n' + msg);
+}
 
 function render() {
   renderPage();
@@ -30,13 +38,11 @@ function render() {
   drawIcons();
 }
 
-/** Back from CHIP: ?paid=<order>, ?payment=failed or cancelled. */
 async function handleReturn() {
   const q = new URLSearchParams(location.search);
   const back = q.get('paid') || q.get('payment');
   history.replaceState(null, '', location.pathname);
   if (!back) return null;
-  // Put the user's song, pictures and choices back first.
   const work = await takeWork();
   if (work) {
     set({ choices: work.choices });
@@ -54,25 +60,29 @@ async function handleReturn() {
 }
 
 async function start() {
-  onChange(render);
-  placePreview();
-  setupSong();
-  setupCover();
-  setupExtras(openPro);
-  setupLive();
-  setupLyrics();
-  setupDemo();
-  document.getElementById('heroPro').addEventListener('click', () => openPro());
-  // One sound at a time: the user's preview pauses the demo.
-  document.getElementById('livePlay').addEventListener('click', stopDemo);
-  setupPublish(openPro);
-  setupPaywall();
-  const problem = browserProblem();
-  document.getElementById('problem').hidden = !problem;
-  document.getElementById('problem').textContent = problem || '';
-  render();
-  const paid = await handleReturn();
-  set({ pro: paid ?? (await refreshPro()) });
-  loadFont(state.choices.lyricFont).then(() => set({}));
+  try {
+    onChange(render);
+    placePreview();
+    setupSong();
+    setupCover();
+    setupExtras(openPro);
+    setupLive();
+    setupLyrics();
+    setupDemo();
+    document.getElementById('heroPro').addEventListener('click', () => openPro());
+    document.getElementById('livePlay').addEventListener('click', stopDemo);
+    setupPublish(openPro);
+    setupPaywall();
+    const problem = browserProblem();
+    document.getElementById('problem').hidden = !problem;
+    document.getElementById('problem').textContent = problem || '';
+    render();
+    const paid = await handleReturn();
+    set({ pro: paid ?? (await refreshPro()) });
+    loadFont(state.choices.lyricFont).then(() => set({}));
+  } catch (e) {
+    showError(e.message + '\n' + (e.stack || ''));
+  }
 }
-start();
+
+start().catch(e => showError(e.message + '\n' + (e.stack || '')));
