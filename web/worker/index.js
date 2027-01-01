@@ -2,11 +2,13 @@ import { checkout } from './routes/checkout.js';
 import { callback } from './routes/callback.js';
 import { claim } from './routes/claim.js';
 import { status, cancel } from './routes/status.js';
+import { stripeCheckout } from './routes/stripe-checkout.js';
+import { stripeWebhook } from './routes/stripe-webhook.js';
 import { renewAll } from './renew.js';
 import { json } from './http.js';
 
 // The whole server: a Cloudflare Worker (free plan). It serves the web app's
-// files, and the few /api/ routes that sell and check Pro through CHIP.
+// files, and the few /api/ routes that sell and check Pro through CHIP or Stripe.
 // Videos are never sent here: they are made in the user's browser.
 
 const ROUTES = {
@@ -15,6 +17,8 @@ const ROUTES = {
   'POST /api/claim': claim,
   'POST /api/status': status,
   'POST /api/cancel': cancel,
+  'POST /api/stripe/checkout': stripeCheckout,
+  'POST /api/stripe/webhook': stripeWebhook,
 };
 
 export default {
