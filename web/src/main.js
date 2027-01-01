@@ -14,15 +14,9 @@ import { setupPaywall, renderPaywall, openPro, proMessage } from './ui/paywall.j
 import { drawIcons } from './ui/icons.js';
 import { loadFont } from './render/lyric-styles.js';
 
-function showError(msg) {
-  const el = document.getElementById('problem');
-  if (el) {
-    el.hidden = false;
-    el.textContent = 'DEBUG: ' + msg;
-    el.style.color = 'red';
-    el.style.fontWeight = 'bold';
-  }
-  alert('DEBUG ERROR:\n' + msg);
+function safe(id, fn) {
+  const el = document.getElementById(id);
+  if (el) fn(el);
 }
 
 function render() {
@@ -60,29 +54,28 @@ async function handleReturn() {
 }
 
 async function start() {
-  try {
-    onChange(render);
-    placePreview();
-    setupSong();
-    setupCover();
-    setupExtras(openPro);
-    setupLive();
-    setupLyrics();
-    setupDemo();
-    document.getElementById('heroPro').addEventListener('click', () => openPro());
-    document.getElementById('livePlay').addEventListener('click', stopDemo);
-    setupPublish(openPro);
-    setupPaywall();
-    const problem = browserProblem();
-    document.getElementById('problem').hidden = !problem;
-    document.getElementById('problem').textContent = problem || '';
-    render();
-    const paid = await handleReturn();
-    set({ pro: paid ?? (await refreshPro()) });
-    loadFont(state.choices.lyricFont).then(() => set({}));
-  } catch (e) {
-    showError(e.message + '\n' + (e.stack || ''));
+  onChange(render);
+  placePreview();
+  setupSong();
+  setupCover();
+  setupExtras(openPro);
+  setupLive();
+  setupLyrics();
+  setupDemo();
+  safe('heroPro', el => el.addEventListener('click', () => openPro()));
+  safe('livePlay', el => el.addEventListener('click', stopDemo));
+  setupPublish(openPro);
+  setupPaywall();
+  const problem = browserProblem();
+  const p = document.getElementById('problem');
+  if (p) {
+    p.hidden = !problem;
+    p.textContent = problem || '';
   }
+  render();
+  const paid = await handleReturn();
+  set({ pro: paid ?? (await refreshPro()) });
+  loadFont(state.choices.lyricFont).then(() => set({}));
 }
 
-start().catch(e => showError(e.message + '\n' + (e.stack || '')));
+start();
