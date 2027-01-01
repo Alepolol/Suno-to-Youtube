@@ -11,7 +11,7 @@ async function post(path, body) {
   return data;
 }
 
-export const startCheckout = (plan, email) => post('/api/checkout', { plan, email });
+export const startCheckout = (plan, email) => post('/api/stripe/checkout', { plan, email });
 export const claimOrder = (order) => post('/api/claim', { order });
 export const checkKey = (key) => post('/api/status', { key });
 export const cancelRenewal = (key) => post('/api/cancel', { key });
