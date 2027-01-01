@@ -83,3 +83,46 @@ test('claim retry returns same key only to original claimant',async()=>{
   assert.equal((await (await call(a)).json()).key,'k');
   assert.equal((await call(b)).status,409);
 });
+
+test('signed invoice lifecycle, failed payment, cancellation and missed webhook recovery',async()=>{
+  const {cancel,status}=await import('../worker/routes/status.js');
+  const env={DB:mockDB(),STRIPE_SECRET_KEY:'rk_test_fixture',STRIPE_WEBHOOK_SECRET:'fixture'};
+  await ensureStripeDb(env);
+  await createStripeOrder(env,{order_id:'order',pro_key:'key-long-enough-for-status',email:'a@example.invalid',plan:'monthly'},'https://optirender.app');
+  const t=Math.floor(Date.now()/1000), end=t+31*86400;
+  const subscription={id:'sub_fixture',customer:'cus_fixture',status:'active',cancel_at_period_end:false,metadata:{order_id:'order',plan:'monthly'},items:{data:[{id:'si_fixture',quantity:1,price:{currency:'myr',unit_amount:549,recurring:{interval:'day',interval_count:31}}}]},latest_invoice:'in_fixture'};
+  const invoice={id:'in_fixture',status:'paid',currency:'myr',amount_paid:549,parent:{subscription_details:{subscription:'sub_fixture'}},lines:{data:[{amount:549,period:{end},parent:{subscription_item_details:{subscription_item:'si_fixture',proration:false}}}]}};
+  let invoiceGets=0;
+  const old=globalThis.fetch;
+  globalThis.fetch=async(url,opts)=>{
+    if(url.endsWith('/invoices/in_fixture')) {invoiceGets++;return Response.json(invoice);}
+    if(url.endsWith('/subscriptions/sub_fixture')) {
+      if(opts.method==='POST'){assert.equal(new URLSearchParams(opts.body).get('cancel_at_period_end'),'true');subscription.cancel_at_period_end=true;}
+      return Response.json(subscription);
+    }
+    throw Error('unexpected mocked API request');
+  };
+  const event=async(type,obj)=>{
+    const body=JSON.stringify({id:'evt_fixture',type,created:t,livemode:false,data:{object:obj}});
+    const signature=createHmac('sha256',env.STRIPE_WEBHOOK_SECRET).update(t+'.'+body).digest('hex');
+    return stripeWebhook(new Request('https://optirender.app/api/stripe/webhook',{method:'POST',headers:{'stripe-signature':'t='+t+',v1='+signature},body}),env);
+  };
+  const request=path=>new Request('https://optirender.app'+path,{method:'POST',body:JSON.stringify({key:'key-long-enough-for-status'})});
+  try {
+    assert.equal((await event('invoice.paid',{id:'in_fixture'})).status,200);
+    assert.equal((await findByOrder(env,'order')).paid_until,end*1000);
+    await event('invoice.paid',{id:'in_fixture'});
+    assert.equal((await findByOrder(env,'order')).paid_until,end*1000);
+    subscription.status='past_due';invoice.status='open';
+    await event('invoice.payment_failed',{id:'in_fixture'});
+    assert.equal((await findByOrder(env,'order')).status,'past_due');
+    assert.equal((await (await cancel(request('/api/cancel'),env)).json()).renews,false);
+    assert.equal(subscription.cancel_at_period_end,true);
+    assert.equal((await findByOrder(env,'order')).paid_until,end*1000);
+    // Simulate a later paid invoice and missed delivery: expired local entitlement recovers.
+    await env.DB.prepare("UPDATE subs SET paid_until=0 WHERE order_id='order'").run();
+    invoice.status='paid';subscription.status='active';
+    assert.equal((await (await status(request('/api/status'),env)).json()).pro,true);
+    assert.ok(invoiceGets>=4);
+  } finally {globalThis.fetch=old;}
+});

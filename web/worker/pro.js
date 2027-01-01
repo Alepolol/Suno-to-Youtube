@@ -33,6 +33,6 @@ export function publicView(sub, stripe = null) {
     plan: sub?.plan ?? null,
     stripeSubscription: !!stripe?.subscription_id,
     paidUntil: sub?.paid_until ?? null,
-    renews: !!sub && !sub.cancelled && (stripe ? !!stripe.subscription_id && !stripe.risk_hold : !!sub.token_id),
+    renews: !!sub && !sub.cancelled && (stripe ? !!stripe.subscription_id : !!sub.token_id),
   };
 }

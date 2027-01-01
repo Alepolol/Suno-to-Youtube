@@ -80,11 +80,11 @@ export async function fulfillSession(env,stripe,sessionId,eventAt=0) {
 }
 export async function recoverStripe(env,row,mapping) {
   const stripe = new StripeClient(env);
-  if (mapping?.session_id) await fulfillSession(env,stripe,mapping.session_id,Math.floor(Date.now()/1000));
-  else if (mapping?.subscription_id) {
+  if (mapping?.subscription_id) {
     const ctx=await syncSubscription(env,stripe,mapping.subscription_id,Math.floor(Date.now()/1000));
     if (ctx?.sub.latest_invoice) await fulfillInvoice(env,stripe,idOf(ctx.sub.latest_invoice),Math.floor(Date.now()/1000));
-  } else if (row.first_purchase?.startsWith('cs_')) await fulfillSession(env,stripe,row.first_purchase);
+  } else if (mapping?.session_id) await fulfillSession(env,stripe,mapping.session_id,Math.floor(Date.now()/1000));
+  else if (row.first_purchase?.startsWith('cs_')) await fulfillSession(env,stripe,row.first_purchase);
 }
 // Resolve risk events through Charge -> PaymentIntent -> InvoicePayment -> Invoice -> Subscription.
 // Full refunds and disputes suspend access pending manual review; partial refunds and warnings are logged.
