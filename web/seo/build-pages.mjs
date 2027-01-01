@@ -63,7 +63,7 @@ function page(p) {
 <footer>
 <p>More tools: ${others}</p>
 <p>On Android? <a href="${PLAY}">Get OptiRender on Google Play</a></p>
-<p>By Optimist Creative Studio. Your song and pictures never leave your device.</p>
+<p>By Optimist Creative Studio. Your song and pictures never leave your device. <a href="/privacy/">Privacy</a> <a href="/terms/">Terms</a></p>
 </footer>
 </main>
 </body>

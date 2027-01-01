@@ -5,7 +5,7 @@ export const LEGAL_UPDATED = '1 January 2027';
 
 // True until Alif has read and approved them: the pages exist but are
 // hidden from Google and not linked from the site yet.
-export const DRAFT = true;
+export const DRAFT = false; // approved by Alif on 1 Jan 2027
 
 const WHO = 'OptiRender is made by Optimist Creative Studio (SSM 202503224923 / 003764406-D), 177 Jalan Che Mahmud, Kampung Kepayang, Sungai Raia, 31300 Ipoh, Perak, Malaysia. Contact: alif@optimistcreative.studio';
 

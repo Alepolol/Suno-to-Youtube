@@ -330,3 +330,4 @@ details { margin-top: 14px; }
 @media (max-width: 560px) {
   .play-badge { width: 100%; justify-content: center; }
 }
+.foot a, .sheet .hint a { color: var(--muted); text-decoration: underline; }
