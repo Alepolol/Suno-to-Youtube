@@ -3,7 +3,7 @@
   // SITE_URL: the live address, filled in after the first deploy (used for
   // renewal callbacks; checkout uses the address the buyer is on).
   // Secrets are set in the Cloudflare dashboard, never here:
-  //   CHIP_SECRET_KEY, CHIP_BRAND_ID
+  //   CHIP_SECRET_KEY, CHIP_BRAND_ID, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
   "name": "suno-to-youtube",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",

@@ -14,7 +14,7 @@ export const LEGAL = [
     slug: 'privacy',
     title: 'Privacy policy',
     description: 'How OptiRender on the web handles your data: your songs and pictures never leave your device.',
-    summary: 'OptiRender makes your video inside your own browser. Your songs, pictures, lyrics and videos are never uploaded. If you buy Pro, we keep your email and your subscription details, and CHIP handles the payment.',
+    summary: 'OptiRender makes your video inside your own browser. Your songs, pictures, lyrics and videos are never uploaded. If you buy Pro, we keep your email and your subscription details, and Stripe handles new payments; CHIP handled earlier payments.',
     sections: [
       ['Who we are', [WHO]],
       ['Your songs, pictures, lyrics and videos', [
@@ -25,9 +25,9 @@ export const LEGAL = [
         'Your Pro key, how many free videos you have made today, and your style choices are kept in your browser. Clearing your browser\'s site data removes them.',
       ]],
       ['If you buy Pro', [
-        'We keep: your email address (for your receipt, and to find your subscription if you lose your Pro key), your plan, your Pro key, when your Pro time ends, whether renewal is on, and the payment and customer numbers CHIP gives us.',
-        'Payments are handled by CHIP (Chip In Asia). You type your name and card or bank details on CHIP\'s own page, not ours. We never see or keep your card number. If you pay by card, CHIP keeps the card so Pro can renew. CHIP\'s own privacy policy applies to what you give them.',
-        'Your email is sent to CHIP so they can send your receipt.',
+        'We keep: your email address (for your receipt, and to find your subscription if you lose your Pro key), your plan, your Pro key, when your Pro time ends, whether renewal is on, and the payment and customer identifiers our payment providers give us.',
+        'New payments are handled by Stripe on Stripe’s hosted checkout page. Earlier payments may have been handled by CHIP (Chip In Asia). We never see or keep your card number. The payment provider manages payment methods and recurring charges. Its privacy policy applies to information you give it.',
+        'Your email is sent to the payment provider for checkout and receipts.',
         'We keep subscription records while your subscription is active, and afterwards as long as we need them for accounting, tax and refunds.',
       ]],
       ['Hosting', [
@@ -65,9 +65,9 @@ export const LEGAL = [
       ]],
       ['OptiRender Pro', [
         'Pro costs RM5.49 for 31 days (monthly) or RM53.99 for 366 days (yearly). The price is shown before you pay.',
-        'If you pay by card, Pro renews by itself at the end of each period, charging the same card the same price, until you stop it. If you pay by online banking (FPX), you get one period and it doesn\'t renew.',
+        'New Stripe subscriptions renew automatically every 31 or 366 days, at the price shown at checkout, until cancelled. Previous one-time purchases remain one-time purchases. Earlier CHIP subscriptions follow their original payment terms.',
         'You can stop renewing any time: tap the i button at the top of the site, then Stop renewing. Pro stays on until the end of the time you have paid for.',
-        'If a renewal payment fails, we try again for a few days. If it still fails, Pro stops.',
+        'If a renewal payment fails, the payment provider may retry. Pro access ends when the last paid period expires if payment is not received.',
         'Your Pro key is your proof of Pro. Keep it safe and don\'t share it. If you lose it, email us from the address you paid with.',
         'Pro bought on the web works on the web. Pro in the Android app is bought separately on Google Play.',
       ]],

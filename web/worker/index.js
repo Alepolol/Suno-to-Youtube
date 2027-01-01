@@ -1,7 +1,7 @@
 import { checkout } from './routes/checkout.js';
 import { callback } from './routes/callback.js';
 import { claim } from './routes/claim.js';
-import { status, cancel } from './routes/status.js';
+import { status, cancel, portal } from './routes/status.js';
 import { stripeCheckout } from './routes/stripe-checkout.js';
 import { stripeWebhook } from './routes/stripe-webhook.js';
 import { renewAll } from './renew.js';
@@ -17,6 +17,7 @@ const ROUTES = {
   'POST /api/claim': claim,
   'POST /api/status': status,
   'POST /api/cancel': cancel,
+  'POST /api/stripe/portal': portal,
   'POST /api/stripe/checkout': stripeCheckout,
   'POST /api/stripe/webhook': stripeWebhook,
 };
@@ -29,7 +30,7 @@ export default {
       try {
         return await route(request, env);
       } catch (e) {
-        console.error(e.message, JSON.stringify(e.data ?? null));
+        console.error('Request failed', url.pathname, e.name);
         return json({ error: 'Something went wrong. Please try again.' }, 500);
       }
     }

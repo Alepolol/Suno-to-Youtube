@@ -1,5 +1,5 @@
 import { PLANS } from '../../worker/plans.js';
-import { startCheckout, cancelRenewal } from '../app/pro-api.js';
+import { startCheckout, cancelRenewal, openPortal } from '../app/pro-api.js';
 import { savedKey, useKey } from '../app/pro-state.js';
 import { saveWork } from '../app/saved-work.js';
 import { state, set } from '../app/state.js';
@@ -18,7 +18,7 @@ function msg(t) {
 function renderPlans() {
   $('plans').innerHTML = Object.entries(PLANS).map(([key, p]) => `
     <button type="button" class="plan${key === plan ? ' on' : ''}" data-plan="${key}">
-      <b>${ringgit(p.price)}</b><span>${key === 'monthly' ? 'a month' : 'a year, about 2 months free'}</span>
+      <b>${ringgit(p.price)}</b><span>${key === 'monthly' ? 'every 31 days' : 'every 366 days, about 2 months free'}</span>
     </button>`).join('');
   for (const b of $('plans').querySelectorAll('.plan')) {
     b.addEventListener('click', () => { plan = b.dataset.plan; renderPlans(); });
@@ -27,13 +27,15 @@ function renderPlans() {
 
 export function renderPaywall() {
   const s = state.pro;
-  $('proOff').hidden = !!s.pro;
-  $('proOn').hidden = !s.pro;
-  if (!s.pro) return;
+  const manageExisting=!!s.stripeSubscription && !!savedKey();
+  $('proOff').hidden = !!s.pro || (manageExisting && !!s.renews);
+  $('proOn').hidden = !s.pro && !manageExisting;
+  if (!s.pro && !manageExisting) return;
   $('proKey').textContent = savedKey() || '';
   const until = s.paidUntil ? dateText(s.paidUntil) : '';
-  $('proLine').textContent = s.renews ? `Pro is on. Renews on ${until}.` : `Pro is on until ${until}.`;
+  $('proLine').textContent = s.pro ? (s.renews ? `Pro is on. Renews on ${until}.` : `Pro is on until ${until}.`) : 'Pro is not active. Manage your existing billing below.';
   $('cancelPro').hidden = !s.renews;
+  if ($('manageStripe')) $('manageStripe').hidden = !s.stripeSubscription;
 }
 
 /** Opens the sheet, with an optional line saying why. */
@@ -56,10 +58,10 @@ export function setupPaywall() {
     msg('Opening the payment page...');
     $('buy').disabled = true;
     // Keep the user's work, so they come back to it after paying.
-    await saveWork({ songFile: state.songFile, coverFiles: state.coverFiles, choices: state.choices });
+    await saveWork({ songFile: state.songFile, coverFiles: state.coverFiles, choices: state.choices }).catch(() => {});
     const r = await startCheckout(plan, $('email').value.trim()).catch(() => ({ error: 'Could not reach OptiRender.' }));
     if (r.url) {
-      location.href = r.url; // CHIP's own payment page
+      location.href = r.url; // Stripe-hosted payment page
     } else {
       msg(r.error);
       $('buy').disabled = false;
@@ -81,6 +83,13 @@ export function setupPaywall() {
     }
   });
 
+  const manage=document.createElement('button');
+  manage.type='button'; manage.id='manageStripe'; manage.textContent='Manage billing';
+  manage.hidden=true; $('cancelPro').after(manage);
+  manage.addEventListener('click',async()=>{
+    const r=await openPortal(savedKey()).catch(()=>({error:'Could not reach OptiRender.'}));
+    if (r.url) location.href=r.url; else msg(r.error);
+  });
   $('cancelPro').addEventListener('click', async () => {
     if (!confirm('Stop renewing Pro? You keep Pro until the date shown.')) return;
     const r = await cancelRenewal(savedKey());
