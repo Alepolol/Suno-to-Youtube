@@ -323,3 +323,10 @@ details { margin-top: 14px; }
   .play-card { flex-wrap: wrap; }
   .play-btn { width: 100%; justify-content: center; }
 }
+/* Google's own badge (served by Google, as its badge guidelines give it).
+   The picture has clear space around it, so it sits a little wider. */
+.play-badge { display: flex; align-items: center; flex: none; }
+.play-badge img { height: 72px; width: auto; margin: -10px -12px; display: block; }
+@media (max-width: 560px) {
+  .play-badge { width: 100%; justify-content: center; }
+}
