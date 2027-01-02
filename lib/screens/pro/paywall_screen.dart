@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/style/presets.dart';
 import '../../services/pro_status.dart';
 import '../../services/pro_trial.dart';
-import '../../services/step_counter.dart';
 import '../../services/free_album.dart';
 import '../../services/usage_limit.dart';
 import '../../theme/brand.dart';
@@ -17,7 +16,6 @@ class PaywallScreen extends StatelessWidget {
   const PaywallScreen({super.key});
 
   static Future<void> open(BuildContext context) {
-    if (!ProStatus.instance.isPro) StepCounter.instance.countOnce(CountedStep.paywall);
     return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PaywallScreen()));
   }
 

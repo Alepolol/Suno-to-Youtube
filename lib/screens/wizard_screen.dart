@@ -15,7 +15,6 @@ import '../services/lyrics/lyrics_sync_job.dart';
 import '../services/gallery_service.dart';
 import '../services/share_service.dart';
 import '../services/review_prompt.dart';
-import '../services/step_counter.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
 import '../models/album_track.dart';
@@ -73,7 +72,6 @@ class _WizardScreenState extends State<WizardScreen> {
   final _trial = ProTrial.instance;
   final _freeAlbum = FreeAlbum.instance;
   final _sync = LyricsSyncJob.instance;
-  final _steps = StepCounter.instance;
 
   /// Pro extras can be used: paid Pro, or a free Pro video is available.
   bool get _unlocked => _pro.isPro || _trial.available;
@@ -160,7 +158,6 @@ class _WizardScreenState extends State<WizardScreen> {
     _sync.cancel();
     _sync.clear();
     _draft.setAudio(file);
-    _steps.countOnce(CountedStep.song);
     // Suno puts the lyrics (and on newer files, their timing) inside the
     // song. Read them now so the lyrics screen can fill itself in.
     final found = await readEmbeddedLyrics(file.path);
@@ -179,16 +176,13 @@ class _WizardScreenState extends State<WizardScreen> {
     }
     if (tracks.length < files.length) _toast('Some files couldn\'t be read and were skipped.');
     _draft.album.add(tracks);
-    if (tracks.isNotEmpty) _steps.countOnce(CountedStep.song);
   }
 
   Future<void> _pickCover() async {
     final file = await PickerService.pickCover();
     if (file == null) return;
     final ready = await _withStill(file);
-    if (ready == null) return;
-    _draft.setCover(ready);
-    _steps.countOnce(CountedStep.cover);
+    if (ready != null) _draft.setCover(ready);
   }
 
   /// Videos need one still frame for previews. Null if it can't be read.
@@ -257,7 +251,7 @@ class _WizardScreenState extends State<WizardScreen> {
     }
     final job = _draft.toJob(isPro: withPro);
     _draft.setVideo(null);
-    final path = await _runRender(job, counted: true);
+    final path = await _runRender(job);
     // Uses up the free album only if this album was really made.
     await _freeAlbum.afterRender(album: job.isAlbum, isPro: pro, success: path != null);
     if (path == null) return;
@@ -297,14 +291,11 @@ class _WizardScreenState extends State<WizardScreen> {
 
   /// Runs one render with progress on screen and in the notification.
   /// Returns where the video was saved, or null if it failed or was cancelled.
-  /// [counted]: add it to the anonymous counter (main videos, not Shorts).
   Future<String?> _runRender(
     RenderJob job, {
     String notification = 'Making your video',
     String readyTitle = 'Your video is ready 🎉',
-    bool counted = false,
   }) async {
-    if (counted) _steps.count(CountedStep.renderStart);
     setState(() {
       _rendering = true;
       _progress = 0;
@@ -357,7 +348,6 @@ class _WizardScreenState extends State<WizardScreen> {
       BackgroundRender.finish(ok: ok, cancelled: cancelled, okTitle: readyTitle).ignore();
       WakelockPlus.disable().ignore();
       if (mounted) setState(() => _rendering = false);
-      if (counted) _steps.count(ok ? CountedStep.renderDone : (cancelled ? CountedStep.renderCancel : CountedStep.renderFail));
     }
     return made;
   }
