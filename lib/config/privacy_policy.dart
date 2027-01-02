@@ -3,7 +3,7 @@
 ///
 /// The public web page must say the same thing. If the app ever starts
 /// sending or collecting anything, change both BEFORE releasing it.
-const privacyUpdated = '28 December 2026';
+const privacyUpdated = '3 January 2027';
 
 const privacySummary =
     'OptiRender makes your videos on your phone. We don\'t collect your personal data, and we have no server '
@@ -25,7 +25,12 @@ const privacySections = [
   ),
   (
     'What we collect',
-    'Nothing. There is no account to create, and the app has no ads and no analytics or tracking tools.',
+    'We count how many times each step in the app is used, such as the app being opened, a video '
+        'finishing or failing, or the Pro screen being opened. Each count is only the name of the step '
+        'and the word "android". It has no name, email, phone ID or user ID, and nothing about your song, '
+        'pictures or lyrics.\n\n'
+        'We keep only daily totals, so we can\'t tell who did what. We use them to find and fix the places '
+        'where people get stuck. There is no account to create, and the app has no ads.',
   ),
   (
     'What stays on your phone',
@@ -40,7 +45,11 @@ const privacySections = [
         'the AI runs on your phone.\n\n'
         '2. OptiRender Pro. Google Play shows the prices, takes the payment and tells the app whether you have a '
         'subscription or lifetime Pro. We never see your card details. Google gives us order records, such as the order number, '
-        'plan, price and country, so we can manage subscriptions and refunds.',
+        'plan, price and country, so we can manage subscriptions and refunds.\n\n'
+        '3. Counting steps. The counts described under "What we collect" are sent over a secure '
+        'connection to our own server, which runs on Cloudflare. As with any internet connection, '
+        'Cloudflare handles your IP address to receive the count and to block floods of fake ones. We '
+        'don\'t store it.',
   ),
   (
     'Sharing your video',

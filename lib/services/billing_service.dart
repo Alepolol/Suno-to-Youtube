@@ -8,6 +8,7 @@ import 'play_ownership.dart';
 import 'play_problem.dart';
 import 'pro_plan.dart';
 import 'pro_status.dart';
+import 'step_counter.dart';
 
 /// Talks to Google Play: loads the Pro plans, buys, and restores.
 ///
@@ -173,6 +174,7 @@ class BillingService extends ChangeNotifier {
     );
     try {
       final opened = await _iap.buyNonConsumable(purchaseParam: param);
+      if (opened) StepCounter.instance.countOnce(CountedStep.checkout);
       if (!opened) {
         // E.g. the launch offer ended while this screen was open. Get the
         // current prices, so the next try works.
@@ -200,6 +202,8 @@ class BillingService extends ChangeNotifier {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           buying = false;
+          // A new purchase, not one Google replays (those say "restored").
+          if (p.status == PurchaseStatus.purchased && _isPro(p.productID)) StepCounter.instance.count(CountedStep.purchase);
           // Only a real Pro purchase unlocks Pro.
           if (p.productID == lifetimeId) {
             await ProStatus.instance.setLifetime(true);

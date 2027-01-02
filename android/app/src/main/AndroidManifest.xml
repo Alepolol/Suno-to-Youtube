@@ -3,6 +3,8 @@
     <!-- The lyrics AI library asks for the microphone for a feature we don't use.
          Remove it so the app never asks for mic access. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <!-- Google Play billing, the lyric timing download and the anonymous step counter. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Keep making the video while you use other apps. Android shows a
          notification with the progress while this runs. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
