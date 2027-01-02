@@ -43,7 +43,31 @@ export function createCheckoutSession(env, opts) {
   return stripeCall(env, 'POST', '/checkout/sessions', body);
 }
 
-export async function verifyWebhook(env, body, signature) {
+/** Reads a Checkout Session straight from Stripe (with our secret key, so it can be trusted). */
+export const getCheckoutSession = (env, id) => stripeCall(env, 'GET', '/checkout/sessions/' + encodeURIComponent(id));
+
+/**
+ * Checks that a webhook really came from Stripe: Stripe signs
+ * "timestamp.body" with the endpoint's signing secret (HMAC SHA-256).
+ * Anything unsigned, wrongly signed or older than 5 minutes is refused.
+ */
+export async function verifyWebhook(env, body, signature, now = Date.now()) {
   if (!signature || !env.STRIPE_WEBHOOK_SECRET) return null;
-  return JSON.parse(new TextDecoder().decode(body));
+  try {
+    const parts = signature.split(',').map((s) => s.trim().split('='));
+    const ts = parts.find(([k]) => k === 't')?.[1];
+    if (!/^\d+$/.test(ts || '') || Math.abs(now / 1000 - Number(ts)) > 300) return null;
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.STRIPE_WEBHOOK_SECRET),
+      { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    const prefix = new TextEncoder().encode(ts + '.');
+    const message = new Uint8Array(prefix.length + body.length);
+    message.set(prefix);
+    message.set(body, prefix.length);
+    for (const [k, hex] of parts) {
+      if (k !== 'v1' || !/^[a-f0-9]{64}$/i.test(hex || '')) continue;
+      const bytes = Uint8Array.from(hex.match(/../g), (x) => parseInt(x, 16));
+      if (await crypto.subtle.verify('HMAC', key, bytes, message)) return JSON.parse(new TextDecoder().decode(body));
+    }
+  } catch {}
+  return null;
 }

@@ -347,4 +347,39 @@
       </div>
       <p class="hint" id="lyricIntro">Paste your lyrics. Tags like [Verse 1] and notes like (softly) are removed automatically.</p>
       <textarea id="lyricText" class="lyric-text" placeholder="[Verse 1]&#10;First line...&#10;Second line..."></textarea>
-      <p class="hi
+      <p class="hint center" id="lyricCount">0 lines will show on screen</p>
+      <button class="go" id="startSync">Sync by tapping</button>
+      <p class="hint center">Your song plays and you tap the moment each line starts. Takes one listen.</p>
+      <button class="text-btn wide" id="removeLyrics" hidden>Remove lyrics</button>
+    </div>
+    <div id="lyricSync" hidden>
+      <div class="sheet-head">
+        <h2 id="syncTitle">Sync lyrics</h2>
+        <button class="text-btn" id="syncBack">Back</button>
+      </div>
+      <div id="syncIntro" class="sync-intro">
+        <span class="big-icon" data-icon="tap"></span>
+        <p class="sync-say">Your song will play.<br />Tap the big button the moment each line starts.</p>
+        <p class="hint center">Made a mistake? Undo rewinds a few seconds so you can tap again. On a computer, the space bar taps too.</p>
+        <button class="go" id="syncPlay">Play and start</button>
+      </div>
+      <div id="syncRun" class="sync-run" hidden>
+        <div class="bar"><div id="syncBar"></div></div>
+        <p class="sync-prev" id="syncPrev"></p>
+        <p class="sync-label" id="syncLabel">TAP WHEN THIS STARTS</p>
+        <p class="sync-now" id="syncNow"></p>
+        <p class="sync-prev" id="syncNext"></p>
+        <button class="go tap" id="syncTap">TAP</button>
+        <button class="go" id="syncDone" hidden>Done</button>
+        <div class="btn-row">
+          <button class="small-btn" id="syncUndo">Undo</button>
+          <button class="small-btn" id="syncPause">Pause</button>
+          <button class="small-btn" id="syncRestart">Start over</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+</body>
+</html>
