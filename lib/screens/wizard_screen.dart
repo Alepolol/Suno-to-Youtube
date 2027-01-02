@@ -15,6 +15,7 @@ import '../services/lyrics/lyrics_sync_job.dart';
 import '../services/gallery_service.dart';
 import '../services/share_service.dart';
 import '../services/review_prompt.dart';
+import '../services/unseen_video.dart';
 import '../services/usage_limit.dart';
 import '../services/video_maker.dart';
 import '../models/album_track.dart';
@@ -46,6 +47,7 @@ import 'steps/publish_step.dart';
 import 'steps/album_step.dart';
 import 'steps/song_step.dart';
 import 'tutorial/tutorial_screen.dart';
+import 'videos/my_videos_screen.dart';
 
 /// The whole app: four screens (song, cover, extras, publish), one at a time.
 /// The choices themselves live in [VideoDraft]; this file moves between
@@ -102,7 +104,23 @@ class _WizardScreenState extends State<WizardScreen> {
       if (!mounted) return;
       await TutorialScreen.maybeShow(context);
       if (mounted) TesterThanksSheet.maybeShow(context);
+      await _remindUnseen();
     });
+  }
+
+  /// If Android closed the app after a video finished and before you looked
+  /// at it, say where it is. The video itself was never lost.
+  Future<void> _remindUnseen() async {
+    final path = await UnseenVideo.get();
+    if (path == null || !mounted || _draft.videoPath != null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Your last video is ready in My videos.'),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 10),
+        action: SnackBarAction(label: 'Open', onPressed: () => MyVideosScreen.open(context)),
+      ),
+    );
   }
 
   Future<void> _refreshRemaining() async {
@@ -262,6 +280,7 @@ class _WizardScreenState extends State<WizardScreen> {
       await _refreshRemaining();
     }
     _draft.setVideo(path);
+    UnseenVideo.set(path).ignore();
     // Google's rating pop-up, once, after the 2nd video (not awaited).
     ReviewPrompt.instance.afterVideo().ignore();
   }
@@ -286,7 +305,10 @@ class _WizardScreenState extends State<WizardScreen> {
       notification: 'Making your vertical clip',
       readyTitle: 'Your vertical clip is ready 🎉',
     );
-    if (path != null) _draft.setShorts(path);
+    if (path != null) {
+      _draft.setShorts(path);
+      UnseenVideo.set(path).ignore();
+    }
   }
 
   /// Runs one render with progress on screen and in the notification.
@@ -359,6 +381,7 @@ class _WizardScreenState extends State<WizardScreen> {
   /// clipboard ready to paste in YouTube.
   Future<void> _share(String? path, {required bool short}) async {
     if (path == null) return;
+    UnseenVideo.clear().ignore();
     final text = _ytText(short: short);
     await Clipboard.setData(ClipboardData(text: text.description));
     _toast('Description copied. Paste it in YouTube.');
@@ -400,7 +423,9 @@ class _WizardScreenState extends State<WizardScreen> {
   void _preview() => _watch(_draft.videoPath);
 
   void _watch(String? path) {
-    if (path != null) VideoPreviewScreen.open(context, path);
+    if (path == null) return;
+    UnseenVideo.clear().ignore();
+    VideoPreviewScreen.open(context, path);
   }
 
   bool _saving = false;
@@ -409,6 +434,7 @@ class _WizardScreenState extends State<WizardScreen> {
 
   Future<void> _save(String? path) async {
     if (path == null || _saving) return;
+    UnseenVideo.clear().ignore();
     _saving = true;
     final problem = await GalleryService.saveVideo(path);
     _saving = false;

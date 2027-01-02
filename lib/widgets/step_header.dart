@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../screens/about/about_screen.dart';
+import '../screens/videos/my_videos_screen.dart';
 import '../theme/brand.dart';
 
 /// Top of every step: three progress bars, "Step 2 of 3" and the step title.
@@ -45,6 +46,11 @@ class StepHeader extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+            ),
+            IconButton(
+              tooltip: 'My videos',
+              icon: const Icon(Icons.video_library_outlined, color: Brand.muted, size: 22),
+              onPressed: () => MyVideosScreen.open(context),
             ),
             IconButton(
               tooltip: 'About and privacy',

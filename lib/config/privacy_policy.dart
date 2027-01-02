@@ -20,7 +20,7 @@ const privacySections = [
   (
     'Your songs, pictures, videos and lyrics',
     'The app opens only the files you pick, and uses them only to make your video. This happens on your phone. '
-        'Finished videos stay in the app\'s own storage until you save or share them. Uninstalling the app deletes '
+        'Finished videos stay in the app\'s own storage (My videos) until you delete them. Uninstalling the app deletes '
         'that storage, but not copies you saved to your Gallery or shared.',
   ),
   (

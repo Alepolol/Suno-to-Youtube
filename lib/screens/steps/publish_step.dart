@@ -101,7 +101,7 @@ class PublishStep extends StatelessWidget {
           SlideToPublish(onSlide: onPublish),
           const SizedBox(height: 10),
           const Text(
-            'Pick YouTube in the menu that opens. Saved videos are in your Gallery too.',
+            'Pick YouTube in the menu that opens. Every video stays in My videos until you delete it.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Brand.muted, fontSize: 12),
           ),

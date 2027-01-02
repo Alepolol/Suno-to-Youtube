@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/render_job.dart';
-import '../utils/file_names.dart';
 import 'render/ffmpeg_runner.dart';
 import 'render/album_audio.dart';
 import 'render/encoder_check.dart';
@@ -16,6 +15,7 @@ import 'render/title_card_painter.dart';
 import 'render/main_command.dart';
 import 'render/beat_audio.dart';
 import 'render/beat_commands.dart';
+import 'my_videos.dart';
 
 export 'render/ffmpeg_runner.dart' show VideoCancelled, VideoFailed;
 
@@ -128,7 +128,9 @@ class VideoMaker {
     // Step 3: the main video. Counts as the remaining 90%.
     const stage = mainStage;
     onProgress(0.1, stage);
-    final outPath = await _outputPath(job.isShorts ? '${job.title} Shorts' : job.title);
+    // Made in the scratch folder first, then moved into My videos only once
+    // it's finished, so a half-made video never shows up there.
+    final outPath = '$work/finished.mp4';
     List<String> commandFor(VideoEncoder encoder) => buildMainCommand(
       encoder: encoder,
       framedImages: framed,
@@ -164,7 +166,7 @@ class VideoMaker {
           if (seconds == null || seconds <= 0) return;
           onProgress((0.1 + 0.9 * ms / (seconds * 1000)).clamp(0.0, 1.0), stage);
         });
-        return outPath;
+        return await MyVideos.keep(outPath, job.isShorts ? '${job.title} Shorts' : job.title);
       } on VideoFailed catch (e) {
         final next = encoder.next;
         if (!e.encoderProblem || next == null) rethrow;
@@ -242,27 +244,6 @@ class VideoMaker {
     if (await dir.exists()) await dir.delete(recursive: true);
     await dir.create(recursive: true);
     return dir.path;
-  }
-
-  Future<String> _outputPath(String title) async {
-    // App "files" folder: the one our share code can hand to YouTube.
-    final dir = await getApplicationSupportDirectory();
-    final folder = Directory('${dir.path}/videos');
-    await folder.create(recursive: true);
-    await removeOldVideos(folder);
-    return '${folder.path}/${safeFileName(title)}.mp4';
-  }
-}
-
-/// Deletes finished videos older than [keep] from the app's own folder, so
-/// it doesn't fill up the phone. Copies saved to the Gallery are separate
-/// and never touched. A week leaves YouTube plenty of time to upload.
-Future<void> removeOldVideos(Directory folder, {Duration keep = const Duration(days: 7)}) async {
-  final limit = DateTime.now().subtract(keep);
-  await for (final f in folder.list()) {
-    try {
-      if (f is File && (await f.lastModified()).isBefore(limit)) await f.delete();
-    } catch (_) {} // never stop a new video because an old one won't delete
   }
 }
 
