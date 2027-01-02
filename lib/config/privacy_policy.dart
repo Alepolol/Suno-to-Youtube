@@ -39,7 +39,7 @@ const privacySections = [
         'Hugging Face. As with any download, Hugging Face can see your IP address. Your song and lyrics are not sent: '
         'the AI runs on your phone.\n\n'
         '2. OptiRender Pro. Google Play shows the prices, takes the payment and tells the app whether you have a '
-        'subscription. We never see your card details. Google gives us order records, such as the order number, '
+        'subscription or lifetime Pro. We never see your card details. Google gives us order records, such as the order number, '
         'plan, price and country, so we can manage subscriptions and refunds.',
   ),
   (

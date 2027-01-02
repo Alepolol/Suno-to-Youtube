@@ -12,7 +12,9 @@ import 'pro_status.dart';
 /// Talks to Google Play: loads the Pro plans, buys, and restores.
 ///
 /// Setup needed in Play Console: a subscription with product ID
-/// [productId] and two base plans (e.g. "monthly" and "yearly").
+/// [productId] and two base plans (e.g. "monthly" and "yearly"), and a
+/// one-time product with ID [lifetimeId] for lifetime Pro. If the lifetime
+/// product isn't set up (or isn't active), the app just shows the two plans.
 ///
 /// Risk to know: purchases are checked on the phone only, with no server
 /// double-checking them with Google. Fine to start; a determined person
@@ -22,6 +24,11 @@ class BillingService extends ChangeNotifier {
   static final instance = BillingService._();
 
   static const productId = 'suno_pro';
+
+  /// Lifetime Pro: a one-time product, paid once, never expires.
+  static const lifetimeId = 'suno_pro_lifetime';
+
+  static bool _isPro(String id) => id == productId || id == lifetimeId;
 
   late final _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _sub;
@@ -82,7 +89,7 @@ class BillingService extends ChangeNotifier {
   }
 
   Future<void> _loadPlans() async {
-    final res = await _iap.queryProductDetails({productId});
+    final res = await _iap.queryProductDetails({productId, lifetimeId});
     plans = plansFromPlay(res.productDetails.whereType<GooglePlayProductDetails>());
     loading = false;
     loadProblem = plansProblem(res, plans);
@@ -102,8 +109,9 @@ class BillingService extends ChangeNotifier {
     errorDetail = p.detail;
   }
 
-  /// Asks Google Play which subscriptions this account owns right now, and
-  /// switches Pro on or off ONLY when Play gives a clear answer. Offline, a
+  /// Asks Google Play what this account owns right now (subscription and
+  /// lifetime Pro), and switches Pro on or off ONLY when Play gives a clear
+  /// answer. Offline, a
   /// slow Play Store or an error keeps the last known status, so a paying
   /// user never loses Pro for a moment.
   ///
@@ -113,22 +121,29 @@ class BillingService extends ChangeNotifier {
     // ("completes") any that weren't yet, so Google never refunds them.
     _iap.restorePurchases().ignore();
     bool? owns;
+    bool? forever;
     try {
       final android = _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+      // Lists both subscriptions and one-time products.
       final res = await android.queryPastPurchases();
       owns = ownsProduct(error: res.error, owned: res.pastPurchases, productId: productId);
+      forever = ownsProduct(error: res.error, owned: res.pastPurchases, productId: lifetimeId);
     } catch (_) {
       owns = null;
+      forever = null;
     }
-    await applyOwnership(owns);
-    return owns;
+    await applyOwnership(owns, lifetime: forever);
+    if (owns == null || forever == null) return null;
+    return owns || forever;
   }
 
   /// Pro on for true, off for false, unchanged for null (no clear answer).
+  /// The subscription and lifetime Pro are checked separately, so a
+  /// subscription ending never switches lifetime Pro off.
   @visibleForTesting
-  Future<void> applyOwnership(bool? owns) async {
-    if (owns == null) return;
-    await ProStatus.instance.setPaid(owns);
+  Future<void> applyOwnership(bool? owns, {bool? lifetime}) async {
+    if (owns != null) await ProStatus.instance.setPaid(owns);
+    if (lifetime != null) await ProStatus.instance.setLifetime(lifetime);
   }
 
   /// The "Restore purchase" button: checks again and says what it found.
@@ -140,7 +155,7 @@ class BillingService extends ChangeNotifier {
     final owns = await refresh();
     note = switch (owns) {
       true => null,
-      false => 'No Pro subscription found on this Google account.',
+      false => 'No Pro purchase found on this Google account.',
       null => 'Couldn\'t reach Google Play. Check your internet and try again.',
     };
     notifyListeners();
@@ -180,13 +195,17 @@ class BillingService extends ChangeNotifier {
       // When someone closes the checkout, or it fails, Google Play sends the
       // answer with an EMPTY product ID. Don't skip those, or the Subscribe
       // button stays stuck on "Opening Google Play...".
-      if (p.productID.isNotEmpty && p.productID != productId) continue;
+      if (p.productID.isNotEmpty && !_isPro(p.productID)) continue;
       switch (p.status) {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           buying = false;
-          if (p.productID != productId) break; // only a real suno_pro purchase unlocks Pro
-          await ProStatus.instance.setPaid(true);
+          // Only a real Pro purchase unlocks Pro.
+          if (p.productID == lifetimeId) {
+            await ProStatus.instance.setLifetime(true);
+          } else if (p.productID == productId) {
+            await ProStatus.instance.setPaid(true);
+          }
         case PurchaseStatus.error:
           _setError(PlayProblem.fromError(p.error ?? 'Purchase failed.'));
           buying = false;

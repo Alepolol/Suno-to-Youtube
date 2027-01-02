@@ -5,7 +5,8 @@ import '../../theme/brand.dart';
 
 /// One plan on the upgrade screen: its name, a badge like "Save 17%", and
 /// the price on its own line, so long prices (e.g. rupiah) always fit.
-/// With a launch offer, the renewal price sits right below it.
+/// With a launch offer, the renewal price sits right below it. The lifetime
+/// card says plainly that it's paid once and never renews.
 class PlanCard extends StatelessWidget {
   const PlanCard({super.key, required this.plan, required this.selected, required this.onTap, this.badge});
   final ProPlan plan;
@@ -49,6 +50,9 @@ class PlanCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(plan.firstLine, style: const TextStyle(fontWeight: FontWeight.w600)),
                       if (plan.thenLine != null) Text(plan.thenLine!),
+                      if (plan.lifetime)
+                        const Text('Pro forever. No subscription, nothing renews.',
+                            style: TextStyle(color: Brand.muted, fontSize: 13)),
                     ],
                   ),
                 ),

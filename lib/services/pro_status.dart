@@ -17,6 +17,10 @@ class ProStatus extends ChangeNotifier {
   static final instance = ProStatus._();
 
   static const _cachedKey = 'pro_cached';
+
+  /// Remembers a lifetime (one-time) Pro purchase, kept apart from the
+  /// subscription so a subscription ending never turns lifetime Pro off.
+  static const _lifetimeKey = 'pro_lifetime';
   static const _previewKey = 'preview_pro';
 
   /// Founding testers keep Pro for life (see [isFounder]).
@@ -34,6 +38,7 @@ class ProStatus extends ChangeNotifier {
   static const founderCode = 'OPTIMIST-FOUNDER-67';
 
   bool _paid = false;
+  bool _lifetime = false;
   bool _preview = false;
   bool _founder = false;
 
@@ -43,12 +48,20 @@ class ProStatus extends ChangeNotifier {
   /// Testers get Pro free while kTesterEdition is on (see config/edition.dart).
   /// Preview builds skip that, so the free tier can be tried there (use the
   /// preview unlock button on the Pro screen to switch Pro on).
-  bool get isPro => (kTesterEdition && !kPreviewBuild) || _founder || _paid || _preview;
+  bool get isPro => (kTesterEdition && !kPreviewBuild) || _founder || _paid || _lifetime || _preview;
+
+  /// Bought lifetime Pro on Google Play: paid once, never expires.
+  bool get hasLifetime => _lifetime;
+
+  /// Pro only through a monthly or yearly subscription, so switching to
+  /// lifetime is worth offering.
+  bool get isSubscriberOnly => _paid && !_lifetime && !_founder && !(kTesterEdition && !kPreviewBuild);
 
   /// Call once at app start, before billing checks with Google Play.
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _paid = prefs.getBool(_cachedKey) ?? false;
+    _lifetime = prefs.getBool(_lifetimeKey) ?? false;
     // Anyone opening a tester build becomes a founder, and so does anyone
     // who already saw the tester sheet. Kept forever once set.
     if (kTesterEdition && !kPreviewBuild) await prefs.setBool(_founderKey, true);
@@ -76,6 +89,16 @@ class ProStatus extends ChangeNotifier {
     await prefs.setBool(_cachedKey, value);
     if (_paid == value) return;
     _paid = value;
+    notifyListeners();
+  }
+
+  /// Called by billing with Google Play's latest answer on lifetime Pro.
+  /// Off only when Play clearly says it isn't owned (e.g. refunded).
+  Future<void> setLifetime(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_lifetimeKey, value);
+    if (_lifetime == value) return;
+    _lifetime = value;
     notifyListeners();
   }
 

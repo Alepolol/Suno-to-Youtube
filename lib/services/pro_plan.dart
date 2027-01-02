@@ -1,8 +1,8 @@
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
-/// One way to pay for Pro: monthly or yearly. Prices come from Google Play
-/// (set in Play Console), never hard-coded in the app.
+/// One way to pay for Pro: monthly, yearly, or lifetime (pay once). Prices
+/// come from Google Play (set in Play Console), never hard-coded in the app.
 ///
 /// If a launch offer is running, [introPrice] is what the first month or
 /// year costs. [price] is always the normal price it renews at.
@@ -15,12 +15,16 @@ class ProPlan {
     this.introPrice,
     this.introMicros,
     this.offerId,
+    this.lifetime = false,
   });
+
+  /// Lifetime Pro: a one-time product. Paid once, never renews or expires.
+  final bool lifetime;
 
   /// What Google Play needs to open the right checkout.
   final GooglePlayProductDetails details;
 
-  /// "P1M" = monthly, "P1Y" = yearly.
+  /// "P1M" = monthly, "P1Y" = yearly, empty for lifetime.
   final String period;
 
   /// The normal price, e.g. "RM50.00", and the same in millionths.
@@ -35,8 +39,8 @@ class ProPlan {
   final String? offerId;
 
   bool get isYearly => period.contains('Y');
-  String get label => isYearly ? 'Yearly' : 'Monthly';
-  String get perText => isYearly ? '/year' : '/month';
+  String get label => lifetime ? 'Lifetime' : (isYearly ? 'Yearly' : 'Monthly');
+  String get perText => lifetime ? ' once' : (isYearly ? '/year' : '/month');
   bool get hasOffer => introPrice != null;
 
   /// Offers whose ID starts with "launch" are labelled as the launch offer.
@@ -56,13 +60,27 @@ class ProPlan {
 }
 
 /// Turns Google Play's list into the plans we show: one per base plan,
-/// using its launch offer when there is one this person can have.
+/// using its launch offer when there is one this person can have, plus the
+/// lifetime product when Play sends it.
 ///
 /// Google only lists a "new customer" offer to people who qualify, so when
 /// it isn't in the list we simply show the normal price.
 List<ProPlan> plansFromPlay(Iterable<GooglePlayProductDetails> products) {
   final best = <String, ProPlan>{}; // base plan ID -> plan
+  ProPlan? forever;
   for (final p in products) {
+    final once = p.productDetails.oneTimePurchaseOfferDetails ??
+        p.productDetails.oneTimePurchaseOfferDetailsList?.firstOrNull;
+    if (p.productDetails.productType == ProductType.inapp && once != null) {
+      forever = ProPlan(
+        details: p,
+        period: '',
+        price: once.formattedPrice,
+        priceMicros: once.priceAmountMicros,
+        lifetime: true,
+      );
+      continue;
+    }
     final i = p.subscriptionIndex;
     final all = p.productDetails.subscriptionOfferDetails;
     if (i == null || all == null) continue;
@@ -72,8 +90,8 @@ List<ProPlan> plansFromPlay(Iterable<GooglePlayProductDetails> products) {
     final now = best[id];
     if (now == null || _firstPay(plan) < _firstPay(now)) best[id] = plan;
   }
-  // Monthly first, then yearly.
-  return best.values.toList()..sort((a, b) => (a.isYearly ? 1 : 0) - (b.isYearly ? 1 : 0));
+  // Monthly first, then yearly, then lifetime.
+  return [...best.values.toList()..sort((a, b) => (a.isYearly ? 1 : 0) - (b.isYearly ? 1 : 0)), ?forever];
 }
 
 int _firstPay(ProPlan p) => p.introMicros ?? p.priceMicros;
