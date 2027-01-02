@@ -1,5 +1,5 @@
 import { PLANS } from '../../worker/plans.js';
-import { startCheckout, cancelRenewal } from '../app/pro-api.js';
+import { startCheckout, cancelRenewal, openPortal } from '../app/pro-api.js';
 import { savedKey, useKey } from '../app/pro-state.js';
 import { saveWork } from '../app/saved-work.js';
 import { state, set } from '../app/state.js';
@@ -34,19 +34,24 @@ function renderPlans() {
   const once = !!PLANS[plan]?.lifetime;
   $('buy').textContent = once ? 'Get lifetime Pro' : 'Get Pro';
   $('lifetimeNote').hidden = !once;
+  $('renewNote').hidden = once;
+  $('renewNote').textContent = `Paid by card. Renews every ${PLANS[plan].days} days at ${ringgit(PLANS[plan].price)} until you stop it. Stop any time here with your Pro key.`;
 }
 
 export function renderPaywall() {
   const s = state.pro;
-  $('proOff').hidden = !!s.pro;
-  $('proOn').hidden = !s.pro;
-  if (!s.pro) return;
+  const manageExisting=!!s.stripeSubscription && !!savedKey();
+  $('proOff').hidden = !!s.pro || (manageExisting && !!s.renews);
+  $('proOn').hidden = !s.pro && !manageExisting;
+  if (!s.pro && !manageExisting) return;
   $('proKey').textContent = savedKey() || '';
   const until = s.paidUntil ? dateText(s.paidUntil) : '';
   $('proLine').textContent = s.lifetime
     ? 'You have lifetime Pro. It never runs out.'
+    : !s.pro ? 'Pro is not active because the last payment didn\'t go through. Update your card with Manage billing.'
     : s.renews ? `Pro is on. Renews on ${until}.` : `Pro is on until ${until}.`;
   $('cancelPro').hidden = !s.renews || !!s.lifetime;
+  $('manageStripe').hidden = !s.stripeSubscription;
 }
 
 /** Counts that someone without Pro saw the Pro sheet. */
@@ -75,11 +80,11 @@ export function setupPaywall() {
     msg('Opening the payment page...');
     $('buy').disabled = true;
     // Keep the user's work, so they come back to it after paying.
-    await saveWork({ songFile: state.songFile, coverFiles: state.coverFiles, choices: state.choices });
+    await saveWork({ songFile: state.songFile, coverFiles: state.coverFiles, choices: state.choices }).catch(() => {});
     const r = await startCheckout(plan, $('email').value.trim()).catch(() => ({ error: 'Could not reach OptiRender.' }));
     if (r.url) {
       countOnce('checkout');
-      location.href = r.url; // CHIP's own payment page
+      location.href = r.url; // Stripe's own payment page
     } else {
       msg(r.error);
       $('buy').disabled = false;
@@ -99,6 +104,13 @@ export function setupPaywall() {
     } catch {
       msg('Press and hold the key to copy it.');
     }
+  });
+
+  // Stripe's own page, to change the card or see receipts.
+  $('manageStripe').addEventListener('click', async () => {
+    const r = await openPortal(savedKey()).catch(() => ({ error: 'Could not reach OptiRender.' }));
+    if (r.url) location.href = r.url;
+    else msg(r.error);
   });
 
   $('cancelPro').addEventListener('click', async () => {

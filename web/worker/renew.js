@@ -1,40 +1,22 @@
-import { PLANS, DAY } from './plans.js';
-import { createPurchase, chargeSavedCard } from './chip.js';
-import { dueForRenewal, update } from './db.js';
-import { applyPayment } from './pro.js';
+import { ensureStripeDb, stripeByOrder } from './stripe-db.js';
+import { recoverStripe } from './stripe-billing.js';
+import { DAY } from './plans.js';
 
-// Runs once a day (cron). CHIP does not renew by itself, so we charge each
-// saved card a day before its Pro time runs out. A failed card is tried
-// again each day; three days after the paid time ends, Pro stops.
-
-const GRACE = 3 * DAY;
-
-export async function renewAll(env, now = Date.now()) {
-  const due = await dueForRenewal(env, now + DAY);
-  for (const sub of due) {
-    if (sub.last_charge && now - sub.last_charge < 20 * 60 * 60 * 1000) continue; // once a day
-    if ((sub.paid_until ?? 0) + GRACE < now) {
-      await update(env, sub.order_id, { status: 'ended' });
-      continue;
-    }
-    await update(env, sub.order_id, { last_charge: now });
+// Runs once a day (cron). Stripe charges the cards, not us. This only asks
+// Stripe about subscriptions whose paid time just ended or is about to, in
+// case one of its "renewal paid" messages never reached us.
+export async function checkRenewals(env, now = Date.now()) {
+  await ensureStripeDb(env);
+  const due = await env.DB.prepare(
+    `SELECT s.* FROM subs s JOIN stripe_orders o ON o.order_id = s.order_id
+     WHERE o.subscription_id IS NOT NULL AND o.risk_hold = 0
+     AND s.paid_until BETWEEN ? AND ? LIMIT 20`,
+  ).bind(now - 14 * DAY, now + DAY / 2).all();
+  for (const sub of due.results) {
     try {
-      const plan = PLANS[sub.plan];
-      const p = await createPurchase(env, {
-        email: sub.email, product: plan.name, price: plan.price, reference: sub.order_id,
-        saveCard: false, callback: env.SITE_URL ? `${env.SITE_URL}/api/chip/callback` : undefined,
-      });
-      const charged = await chargeSavedCard(env, p.id, sub.token_id);
-      // "paid" now, or "pending_charge" (the callback will finish it).
-      if (charged.status === 'paid') await applyPayment(env, sub, charged);
+      await recoverStripe(env, sub, await stripeByOrder(env, sub.order_id));
     } catch (e) {
-      const code = e.data?.code ?? e.data?.__all__?.[0]?.code;
-      // A dead card: stop trying it. The buyer can pay again from the app.
-      const fields = { status: 'past_due' };
-      if (JSON.stringify(e.data ?? '').includes('invalid_recurring_token') || code === 'invalid_recurring_token') {
-        fields.token_id = null;
-      }
-      await update(env, sub.order_id, fields);
+      console.error('renewal check', e.message); // tried again tomorrow
     }
   }
 }

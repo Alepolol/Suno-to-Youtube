@@ -58,6 +58,7 @@ async function start() {
       openPro('Confirming your payment...', { counted: false }); // back from paying, not a new visit to the Pro sheet
       const r = await finishPayment(order);
       proMessage(r.error || 'Thank you! Pro is on. Save your Pro key below.');
+      if (!r.error) { q.delete('paid'); history.replaceState(null,'',location.pathname+(q.size?'?'+q:'')+location.hash); }
       return r.error ? null : r;
     })();
     set({ pro: paid ?? (await refreshPro()) });

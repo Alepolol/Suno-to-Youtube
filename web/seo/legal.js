@@ -69,10 +69,10 @@ export const LEGAL = [
       ]],
       ['OptiRender Pro', [
         'Pro costs RM5.49 for 31 days (monthly), RM53.99 for 366 days (yearly), or RM99.90 paid once for lifetime Pro. The price is shown before you pay.',
-        'Lifetime Pro is a single payment. It never renews, never charges you again and has no end date. It lasts for as long as OptiRender Pro is offered on the web.',
-        'If you pay by card, Pro renews by itself at the end of each period, charging the same card the same price, until you stop it. If you pay by online banking (FPX), you get one period and it doesn\'t renew.',
+        'Monthly and yearly Pro are paid by card and renew by themselves every 31 or 366 days, at the price you signed up for, until you stop them. Plans bought before 3 January 2027 were single payments and don\'t renew.',
+        'Lifetime Pro is a single payment, by card or online banking (FPX) where the payment page offers it. It never renews, never charges you again and has no end date. It lasts for as long as OptiRender Pro is offered on the web.',
         'You can stop renewing any time: tap the i button at the top of the site, then Stop renewing. Pro stays on until the end of the time you have paid for.',
-        'If a renewal payment fails, we try again for a few days. If it still fails, Pro stops.',
+        'If a renewal payment fails, the payment provider may retry. Pro access ends when the last paid period expires if payment is not received.',
         'Your Pro key is your proof of Pro. Keep it safe and don\'t share it. If you lose it, email us from the address you paid with.',
         'Pro bought on the web works on the web. Pro in the Android app is bought separately on Google Play.',
       ]],

@@ -53,14 +53,16 @@ export async function useKey(key) {
 }
 
 /**
- * Back from CHIP's payment page with ?paid=<order>: swap the order for the
- * Pro key. Tries for about 30 seconds, since CHIP's confirmation can lag.
+ * Back from Stripe's payment page with ?paid=<order>: swap the order for the
+ * Pro key. Tries for about 30 seconds, since Stripe's confirmation can lag.
  */
 export async function finishPayment(order) {
   for (let i = 0; i < 15; i++) {
     const r = await claimOrder(order).catch(() => ({ waiting: true }));
     if (r.key) {
       write(KEY, r.key);
+      // The checkout operation has been completed; a later deliberate purchase is a new operation.
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith('optirender.checkout.')) localStorage.removeItem(k); } catch {}
       return remember(r);
     }
     if (!r.waiting) return r;

@@ -85,3 +85,18 @@ Server code: `worker/` (Cloudflare Worker, free plan, D1 database `worker/schema
 site and server together. The flow was tested against a fake CHIP: checkout,
 signed callback (fake signature refused, repeat ignored), claim once, status,
 daily renewal, dead card, stop renewing.
+
+## Payments (Stripe)
+
+- Monthly and yearly: card subscriptions, every 31 or 366 days. Stripe charges the card.
+- Lifetime: one payment. FPX shows there only if it is switched on in Stripe.
+- Buyers keep the price they signed up for when `worker/plans.js` changes.
+- CHIP was removed on 2 January 2027. Nobody had a saved CHIP card.
+- Orders bought before renewals existed are single payments and are never charged again.
+- `worker/renew.js` runs daily and only asks Stripe about renewals whose message got lost.
+- Full refunds and disputes switch Pro off and are listed in the `stripe_review_events` table.
+
+Webhook address: `https://optirender.app/api/stripe/webhook`. Events it understands:
+checkout.session.completed, checkout.session.async_payment_succeeded, invoice.paid,
+invoice.payment_failed, customer.subscription.updated, customer.subscription.deleted,
+charge.refunded, charge.dispute.created.
