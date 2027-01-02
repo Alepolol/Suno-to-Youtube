@@ -10,13 +10,15 @@ import { renderPublish, setupPublish } from './ui/steps/publish.js';
 import { renderLive, setupLive } from './ui/live-preview.js';
 import { setupLyrics } from './ui/lyrics-sheet.js';
 import { setupDemo, stopDemo } from './ui/demo-player.js';
-import { setupPaywall, renderPaywall, openPro, proMessage } from './ui/paywall.js';
+import { setupPaywall, renderPaywall, openPro, proMessage, countPaywall } from './ui/paywall.js';
 import { drawIcons } from './ui/icons.js';
+import { countOnce } from './app/count.js';
 import { loadFont } from './render/lyric-styles.js';
 
 function forceOpen() {
   const sheet = document.getElementById('proSheet');
   if (sheet && sheet.showModal) sheet.showModal();
+  countPaywall();
 }
 
 function render() {
@@ -30,6 +32,7 @@ function render() {
 }
 
 async function start() {
+  countOnce('open');
   try { onChange(render); } catch {}
   try { placePreview(); } catch {}
   try { setupSong(); } catch {}
@@ -52,7 +55,7 @@ async function start() {
       const q = new URLSearchParams(location.search);
       const order = q.get('paid');
       if (!order) return null;
-      openPro('Confirming your payment...');
+      openPro('Confirming your payment...', { counted: false }); // back from paying, not a new visit to the Pro sheet
       const r = await finishPayment(order);
       proMessage(r.error || 'Thank you! Pro is on. Save your Pro key below.');
       return r.error ? null : r;

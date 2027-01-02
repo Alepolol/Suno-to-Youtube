@@ -3,6 +3,7 @@ import { startCheckout, cancelRenewal } from '../app/pro-api.js';
 import { savedKey, useKey } from '../app/pro-state.js';
 import { saveWork } from '../app/saved-work.js';
 import { state, set } from '../app/state.js';
+import { countOnce } from '../app/count.js';
 
 // The Pro sheet (like the app's paywall screen): plans and Get Pro when not
 // Pro; the Pro key, end date and Stop renewing when Pro.
@@ -48,8 +49,14 @@ export function renderPaywall() {
   $('cancelPro').hidden = !s.renews || !!s.lifetime;
 }
 
+/** Counts that someone without Pro saw the Pro sheet. */
+export function countPaywall() {
+  if (!state.pro.pro) countOnce('paywall');
+}
+
 /** Opens the sheet, with an optional line saying why. */
-export function openPro(reason) {
+export function openPro(reason, { counted = true } = {}) {
+  if (counted) countPaywall();
   msg(reason);
   renderPaywall();
   $('proSheet').showModal();
@@ -71,6 +78,7 @@ export function setupPaywall() {
     await saveWork({ songFile: state.songFile, coverFiles: state.coverFiles, choices: state.choices });
     const r = await startCheckout(plan, $('email').value.trim()).catch(() => ({ error: 'Could not reach OptiRender.' }));
     if (r.url) {
+      countOnce('checkout');
       location.href = r.url; // CHIP's own payment page
     } else {
       msg(r.error);

@@ -5,6 +5,7 @@ import { drawSlides } from '../../render/slides.js';
 import { renderChips } from '../chips.js';
 import { toast } from '../toast.js';
 import { scrollToPart } from '../page.js';
+import { countOnce } from '../../app/count.js';
 
 // Part 2: the cover picture and the layout (like cover_step.dart and
 // layout_picker.dart). The preview shows exactly how it sits in the frame.
@@ -53,6 +54,7 @@ export async function useCovers(files, { add = false, scroll = !add } = {}) {
     const coverFiles = add ? [...state.coverFiles, ...files].slice(0, 10) : [...files].slice(0, 10);
     const covers = add ? [...state.covers, ...imgs].slice(0, 10) : imgs;
     set({ coverFiles, covers, blob: null });
+    countOnce('cover');
     if (scroll) scrollToPart(2);
   } catch {
     toast('A picture could not be read. Try JPG or PNG.');

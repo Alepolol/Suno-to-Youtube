@@ -11,6 +11,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "optirender", "database_id": "c0afa994-f670-42a4-a4d9-2a5943dc899d" }
   ],
+  // Anonymous counter: at most 20 counts a minute per visitor.
+  "ratelimits": [
+    { "name": "COUNT_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  ],
   "triggers": { "crons": ["0 1 * * *"] },
   // Keep variables added in the dashboard when a new build deploys.
   "keep_vars": true,

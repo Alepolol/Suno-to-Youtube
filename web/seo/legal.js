@@ -1,7 +1,7 @@
 // OptiRender web's privacy policy and terms. Written in plain words, like
 // the Android app's policy (store/privacy-policy.html). Alif reviews any
 // change here before it goes live: these speak for his business.
-export const LEGAL_UPDATED = '2 January 2027';
+export const LEGAL_UPDATED = '3 January 2027';
 
 // True until Alif has read and approved them: the pages exist but are
 // hidden from Google and not linked from the site yet.
@@ -14,7 +14,7 @@ export const LEGAL = [
     slug: 'privacy',
     title: 'Privacy policy',
     description: 'How OptiRender on the web handles your data: your songs and pictures never leave your device.',
-    summary: 'OptiRender makes your video inside your own browser. Your songs, pictures, lyrics and videos are never uploaded. If you buy Pro, we keep your email and your subscription details, and CHIP handles the payment.',
+    summary: 'OptiRender makes your video inside your own browser. Your songs, pictures, lyrics and videos are never uploaded. If you buy Pro, we keep your email and your subscription details, and a payment company (Stripe) handles the payment. We count how often each step is used, without knowing who used it.',
     sections: [
       ['Who we are', [WHO]],
       ['Your songs, pictures, lyrics and videos', [
@@ -25,17 +25,21 @@ export const LEGAL = [
         'Your Pro key, how many free videos you have made today, and your style choices are kept in your browser. Clearing your browser\'s site data removes them.',
       ]],
       ['If you buy Pro', [
-        'We keep: your email address (for your receipt, and to find your subscription if you lose your Pro key), your plan, your Pro key, when your Pro time ends, whether renewal is on, and the payment and customer numbers CHIP gives us.',
-        'Payments are handled by CHIP (Chip In Asia). You type your name and card or bank details on CHIP\'s own page, not ours. We never see or keep your card number. If you pay by card, CHIP keeps the card so Pro can renew. CHIP\'s own privacy policy applies to what you give them.',
-        'Your email is sent to CHIP so they can send your receipt.',
+        'We keep: your email address (for your receipt, and to find your subscription if you lose your Pro key), your plan, your Pro key, when your Pro time ends, whether renewal is on, and the payment and customer numbers the payment company gives us.',
+        'Payments are handled by Stripe. You type your card details on Stripe\'s own page, not ours. We never see or keep your card number. Stripe\'s own privacy policy applies to what you give them. Some earlier payments were handled by CHIP (Chip In Asia), in the same way.',
+        'Your email is sent to the payment company for your payment and receipt.',
         'We keep subscription records while your subscription is active, and afterwards as long as we need them for accounting, tax and refunds.',
       ]],
       ['Hosting', [
         'The site runs on Cloudflare. Like any website host, Cloudflare handles your IP address and basic details of each request to deliver the page and keep it safe. Subscription records are stored in a Cloudflare database.',
         'The Get it on Google Play badge is loaded from Google, so Google can see your IP address when the page shows it.',
       ]],
+      ['How we count visits and steps', [
+        'We count how many times each step is used, such as the page being opened, a video finishing or failing, or the Pro screen being opened. Each count is only the name of the step and the word "web". We keep only daily totals, with no name, email, ID or IP address, and nothing about your song, pictures or lyrics. To block floods of fake counts, Cloudflare checks your IP address for a moment. We don\'t store it.',
+        'We also use Cloudflare Web Analytics to see totals such as how many visits a page gets, from which countries, which sites people come from, and which browsers they use. It doesn\'t use cookies.',
+      ]],
       ['What we don\'t do', [
-        'No ads, no analytics or tracking tools, and no selling or sharing your data for marketing.',
+        'No ads, no following you across other sites, and no selling or sharing your data for marketing.',
       ]],
       ['If you email us', [
         'We receive your email address and whatever you write or attach, and use them only to help you. Ask us any time and we will delete your messages.',

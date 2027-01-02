@@ -11,6 +11,7 @@ import { keepScreenOn, letScreenSleep } from '../../app/wake-lock.js';
 import { drawCover } from './cover.js';
 import { stopPreview } from '../live-preview.js';
 import { toast } from '../toast.js';
+import { count } from '../../app/count.js';
 
 // Part 4: make the video, then share it (like publish_step.dart).
 const $ = (id) => document.getElementById(id);
@@ -72,14 +73,17 @@ async function make(openPro) {
   abort = new AbortController();
   startedAt = performance.now();
   set({ rendering: true, blob: null });
+  count('render_start');
   showProgress(0);
   try {
     const blob = await makeVideo(job, { signal: abort.signal, onProgress: showProgress });
+    count('render_done');
     if (!state.pro.pro) countOneVideo();
     $('result').src = URL.createObjectURL(blob);
     set({ rendering: false, blob });
   } catch (e) {
     set({ rendering: false });
+    count(e instanceof RenderCancelled ? 'render_cancel' : 'render_fail');
     if (!(e instanceof RenderCancelled)) toast(`The video could not be made: ${e.message}`);
   } finally {
     await letScreenSleep();

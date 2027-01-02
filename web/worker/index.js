@@ -4,6 +4,7 @@ import { claim } from './routes/claim.js';
 import { status, cancel } from './routes/status.js';
 import { stripeCheckout } from './routes/stripe-checkout.js';
 import { stripeWebhook } from './routes/stripe-webhook.js';
+import { count } from './routes/count.js';
 import { renewAll } from './renew.js';
 import { json } from './http.js';
 
@@ -19,6 +20,7 @@ const ROUTES = {
   'POST /api/cancel': cancel,
   'POST /api/stripe/checkout': stripeCheckout,
   'POST /api/stripe/webhook': stripeWebhook,
+  'POST /api/count': count,
 };
 
 export default {

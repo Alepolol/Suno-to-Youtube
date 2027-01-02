@@ -1,6 +1,7 @@
 import { state, set, choose } from '../../app/state.js';
 import { decodeSong, titleFromFile } from '../../app/job.js';
 import { toast } from '../toast.js';
+import { countOnce } from '../../app/count.js';
 import { readEmbeddedLyrics } from '../../app/embedded-lyrics.js';
 
 // Part 1: choose the song and set its title (like song_step.dart).
@@ -26,6 +27,7 @@ export async function useSong(file, { scroll = true } = {}) {
     const audio = await decodeSong(file);
     const changed = state.songFile && state.songFile !== file;
     set({ songFile: file, audio, blob: null, embeddedLyrics: await readEmbeddedLyrics(file) });
+    countOnce('song');
     // Timings belong to the old song.
     if (changed && state.choices.lyrics.length) choose({ lyrics: [], lyricText: '' });
     if (!state.choices.title) choose({ title: titleFromFile(file.name) });
