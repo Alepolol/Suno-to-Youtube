@@ -9,7 +9,7 @@ export async function stripeCheckout(request, env) {
     const plan = body.plan;
     const email = body.email;
 
-    if (!PLANS[plan]) return json({ error: 'Pick monthly or yearly.' }, 400);
+    if (!Object.hasOwn(PLANS, plan)) return json({ error: 'Pick monthly, yearly or lifetime.' }, 400);
     if (typeof email !== 'string' || !email.includes('@') || email.length < 5 || email.length > 200) {
       return json({ error: 'Please type a valid email.' }, 400);
     }
@@ -31,6 +31,7 @@ export async function stripeCheckout(request, env) {
       email: order.email,
       plan: plan,
       price: PLANS[plan].price,
+      name: PLANS[plan].name,
       orderId: order.order_id,
       successUrl: successUrl,
       cancelUrl: cancelUrl

@@ -6,7 +6,7 @@ import { json, readJson, randomId } from '../http.js';
 // POST /api/checkout {plan, email} -> {url} of CHIP's payment page.
 export async function checkout(request, env) {
   const { plan, email } = await readJson(request);
-  if (!PLANS[plan]) return json({ error: 'Pick monthly or yearly.' }, 400);
+  if (!Object.hasOwn(PLANS, plan)) return json({ error: 'Pick monthly, yearly or lifetime.' }, 400);
   if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
     return json({ error: 'Please type a valid email.' }, 400);
   }
@@ -18,7 +18,7 @@ export async function checkout(request, env) {
     product: PLANS[plan].name,
     price: PLANS[plan].price,
     reference: order.order_id,
-    saveCard: true,
+    saveCard: !PLANS[plan].lifetime, // lifetime is paid once, no card kept
     redirects: {
       success: `${site}/?paid=${order.order_id}`,
       failure: `${site}/?payment=failed`,

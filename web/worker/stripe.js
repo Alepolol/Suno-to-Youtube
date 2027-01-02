@@ -23,6 +23,7 @@ export function createCheckoutSession(env, opts) {
   const email = opts.email;
   const plan = opts.plan;
   const price = opts.price;
+  const name = opts.name;
   const orderId = opts.orderId;
   const successUrl = opts.successUrl;
   const cancelUrl = opts.cancelUrl;
@@ -31,7 +32,7 @@ export function createCheckoutSession(env, opts) {
     mode: 'payment',
     'customer_email': email,
     'line_items[0][price_data][currency]': 'myr',
-    'line_items[0][price_data][product_data][name]': plan === 'yearly' ? 'OptiRender Pro (yearly)' : 'OptiRender Pro (monthly)',
+    'line_items[0][price_data][product_data][name]': name,
     'line_items[0][price_data][unit_amount]': String(price),
     'line_items[0][quantity]': '1',
     'metadata[order_id]': orderId,

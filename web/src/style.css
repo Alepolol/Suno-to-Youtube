@@ -147,11 +147,17 @@ textarea { min-height: 72px; resize: vertical; margin: 10px 0; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; }
 .perks { padding-left: 20px; margin: 12px 0; color: #ddd; }
 .perks li { margin: 4px 0; }
-.plans { display: flex; gap: 10px; margin: 12px 0; }
+.plans { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .plan { flex: 1; border: 1.5px solid var(--border); border-radius: 16px; padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 2px; }
 .plan.on { border-color: var(--orange); background: #ff7a0014; }
 .plan b { font-size: 18px; }
 .plan span { color: var(--muted); font-size: 13px; }
+.plan.wide { flex-basis: 100%; position: relative; }
+.plan small { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.plan-badge {
+  position: absolute; top: 12px; right: 12px; font-style: normal; font-size: 11px; font-weight: 800;
+  padding: 2px 8px; border-radius: 8px; color: #fff; background: var(--grad);
+}
 .sheet .go { margin-top: 14px; }
 code { background: #000; border: 1px solid var(--border); border-radius: 10px; padding: 10px; word-break: break-all; flex: 1; font-size: 13px; }
 details { margin-top: 14px; }

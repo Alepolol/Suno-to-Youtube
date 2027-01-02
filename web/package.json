@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "node seo/build-pages.mjs && vite build",
     "preview": "vite preview",
-    "test": "node --test tests/logic.test.js tests/stripe-fix.test.js"
+    "test": "node --test tests/logic.test.js tests/stripe-fix.test.js tests/lifetime.test.js"
   },
   "dependencies": {
     "mediabunny": "1.66.8"

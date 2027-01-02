@@ -1,7 +1,7 @@
 // OptiRender web's privacy policy and terms. Written in plain words, like
 // the Android app's policy (store/privacy-policy.html). Alif reviews any
 // change here before it goes live: these speak for his business.
-export const LEGAL_UPDATED = '1 January 2027';
+export const LEGAL_UPDATED = '2 January 2027';
 
 // True until Alif has read and approved them: the pages exist but are
 // hidden from Google and not linked from the site yet.
@@ -64,7 +64,8 @@ export const LEGAL = [
         'Don\'t use OptiRender to break the law or to harm the site, for example by trying to get Pro without paying.',
       ]],
       ['OptiRender Pro', [
-        'Pro costs RM5.49 for 31 days (monthly) or RM53.99 for 366 days (yearly). The price is shown before you pay.',
+        'Pro costs RM5.49 for 31 days (monthly), RM53.99 for 366 days (yearly), or RM99.90 paid once for lifetime Pro. The price is shown before you pay.',
+        'Lifetime Pro is a single payment. It never renews, never charges you again and has no end date. It lasts for as long as OptiRender Pro is offered on the web.',
         'If you pay by card, Pro renews by itself at the end of each period, charging the same card the same price, until you stop it. If you pay by online banking (FPX), you get one period and it doesn\'t renew.',
         'You can stop renewing any time: tap the i button at the top of the site, then Stop renewing. Pro stays on until the end of the time you have paid for.',
         'If a renewal payment fails, we try again for a few days. If it still fails, Pro stops.',

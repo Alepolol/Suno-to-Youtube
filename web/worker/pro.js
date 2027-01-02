@@ -1,4 +1,4 @@
-import { PLANS, DAY } from './plans.js';
+import { PLANS, DAY, FOREVER } from './plans.js';
 import { recordPayment, update } from './db.js';
 
 // The rules for turning a paid CHIP purchase into Pro time.
@@ -15,10 +15,12 @@ export async function applyPayment(env, sub, purchase) {
   const amount = purchase.purchase?.total ?? 0;
   const fresh = await recordPayment(env, purchase.id, sub.order_id, amount);
   if (!fresh) return false;
+  const plan = PLANS[sub.plan];
   const start = Math.max(Date.now(), sub.paid_until ?? 0);
-  const fields = { status: 'active', paid_until: start + PLANS[sub.plan].days * DAY };
-  // The first payment saves the card (if the buyer used a card).
-  if (purchase.is_recurring_token) fields.token_id = purchase.id;
+  const fields = { status: 'active', paid_until: plan.lifetime ? FOREVER : start + plan.days * DAY };
+  // The first payment saves the card (if the buyer used a card). Lifetime
+  // never renews, so it never keeps a card.
+  if (purchase.is_recurring_token && !plan.lifetime) fields.token_id = purchase.id;
   if (purchase.client_id) fields.client_id = purchase.client_id;
   await update(env, sub.order_id, fields);
   return true;
@@ -30,6 +32,7 @@ export function publicView(sub) {
     pro: isPro(sub),
     plan: sub?.plan ?? null,
     paidUntil: sub?.paid_until ?? null,
-    renews: !!sub && !sub.cancelled && !!sub.token_id,
+    lifetime: !!PLANS[sub?.plan]?.lifetime,
+    renews: !!sub && !PLANS[sub.plan]?.lifetime && !sub.cancelled && !!sub.token_id,
   };
 }

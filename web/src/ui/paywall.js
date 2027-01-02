@@ -15,14 +15,24 @@ function msg(t) {
   $('proMsg').textContent = t || '';
 }
 
+const PLAN_TEXT = {
+  monthly: 'a month',
+  yearly: 'a year, about 2 months free',
+  lifetime: 'once. Pro forever, nothing renews',
+};
+
 function renderPlans() {
   $('plans').innerHTML = Object.entries(PLANS).map(([key, p]) => `
-    <button type="button" class="plan${key === plan ? ' on' : ''}" data-plan="${key}">
-      <b>${ringgit(p.price)}</b><span>${key === 'monthly' ? 'a month' : 'a year, about 2 months free'}</span>
+    <button type="button" class="plan${key === plan ? ' on' : ''}${p.lifetime ? ' wide' : ''}" data-plan="${key}">
+      ${p.lifetime ? '<em class="plan-badge">Pay once</em><small>Lifetime</small>' : ''}
+      <b>${ringgit(p.price)}</b><span>${PLAN_TEXT[key] ?? ''}</span>
     </button>`).join('');
   for (const b of $('plans').querySelectorAll('.plan')) {
     b.addEventListener('click', () => { plan = b.dataset.plan; renderPlans(); });
   }
+  const once = !!PLANS[plan]?.lifetime;
+  $('buy').textContent = once ? 'Get lifetime Pro' : 'Get Pro';
+  $('lifetimeNote').hidden = !once;
 }
 
 export function renderPaywall() {
@@ -32,8 +42,10 @@ export function renderPaywall() {
   if (!s.pro) return;
   $('proKey').textContent = savedKey() || '';
   const until = s.paidUntil ? dateText(s.paidUntil) : '';
-  $('proLine').textContent = s.renews ? `Pro is on. Renews on ${until}.` : `Pro is on until ${until}.`;
-  $('cancelPro').hidden = !s.renews;
+  $('proLine').textContent = s.lifetime
+    ? 'You have lifetime Pro. It never runs out.'
+    : s.renews ? `Pro is on. Renews on ${until}.` : `Pro is on until ${until}.`;
+  $('cancelPro').hidden = !s.renews || !!s.lifetime;
 }
 
 /** Opens the sheet, with an optional line saying why. */
