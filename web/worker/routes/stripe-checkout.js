@@ -23,7 +23,9 @@ export async function stripeCheckout(request, env) {
     };
     await insertOrder(env, order);
 
-    const site = env.SITE_URL || new URL(request.url).origin;
+    // Back to the address the buyer is on: their Pro key and their work are
+    // kept in that address's own browser storage.
+    const site = new URL(request.url).origin;
     const successUrl = site + '/?paid=' + order.order_id;
     const cancelUrl = site + '/?payment=cancelled';
 

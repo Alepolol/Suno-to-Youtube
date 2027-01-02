@@ -71,3 +71,18 @@ test('Stripe checkout charges RM99.90 once for lifetime, and refuses made-up pla
   assert.equal(sent[0].get('line_items[0][price_data][product_data][name]'), 'OptiRender Pro (lifetime)');
   for (const bad of ['toString', 'forever', '']) assert.equal((await stripeCheckout(req(bad), env)).status, 400);
 });
+
+test('after paying, the buyer comes back to the address they were on', async () => {
+  let sent;
+  globalThis.fetch = async (url, opts) => {
+    sent = new URLSearchParams(opts.body);
+    return new Response(JSON.stringify({ id: 'cs_test_2', url: 'https://checkout.stripe.com/x' }));
+  };
+  // SITE_URL is another address on purpose: it must not win.
+  const env = { DB: fakeDb({}), STRIPE_SECRET_KEY: 'sk', SITE_URL: 'https://old.workers.dev' };
+  await stripeCheckout(new Request('https://optirender.app/api/stripe/checkout', {
+    method: 'POST', body: JSON.stringify({ plan: 'monthly', email: 'a@b.co' }),
+  }), env);
+  assert.match(sent.get('success_url'), /^https:\/\/optirender\.app\/\?paid=/);
+  assert.equal(sent.get('cancel_url'), 'https://optirender.app/?payment=cancelled');
+});

@@ -1,7 +1,7 @@
 // The search pages: one page per thing people type into Google. Each one
 // explains the job in plain words and sends people to the maker at "/".
 // Change SITE when OptiRender gets its own domain.
-export const SITE = 'https://suno-to-youtube.alif-060.workers.dev';
+export const SITE = 'https://optirender.app';
 export const PLAY = 'https://play.google.com/store/apps/details?id=com.optimistcreative.suno_to_youtube';
 
 export const PAGES = [

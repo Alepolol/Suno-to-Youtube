@@ -12,7 +12,9 @@ export async function checkout(request, env) {
   }
   const order = { order_id: randomId(12), pro_key: randomId(24), email: email.trim().toLowerCase(), plan };
   await insertOrder(env, order);
-  const site = env.SITE_URL || new URL(request.url).origin;
+  // Back to the address the buyer is on: their Pro key and their work are
+  // kept in that address's own browser storage.
+  const site = new URL(request.url).origin;
   const purchase = await createPurchase(env, {
     email: order.email,
     product: PLANS[plan].name,
